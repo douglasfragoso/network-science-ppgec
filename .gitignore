@@ -9,7 +9,10 @@ __pycache__/
 docs/**
 **/data/input/*
 !**/data/input/.gitkeep
-**/data/output/
+**/data/output/*
+# rodada de referencia versionada: a ultima extracao SVO e a ultima extracao LLM da amostra
+!02-analise-narrativa/data/output/raquellyra_50_20261126_232259/
+!02-analise-narrativa/data/output/raquellyra_50_20261126_232259_llm_20261126_233110/
 
 # Ferramentas
 .deepeval/

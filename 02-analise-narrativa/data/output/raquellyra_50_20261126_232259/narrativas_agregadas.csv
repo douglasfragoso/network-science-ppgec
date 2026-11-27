@@ -1,0 +1,255 @@
+sujeito_no,verbo_negado,objeto_no,frequencia,n_posts,n_negacao,n_passiva
+eu,nao-ver,hora,2,2,2,0
+centro de treinamento de salvamento em altura,inaugurar,abreu e lima,2,1,0,0
+2025,chegar,entrega,1,1,0,0
+2025,chegar,novidade,1,1,0,0
+[agente implícito],apresentar,detalhe,1,1,0,1
+[agente implícito],depositar,salário,1,1,0,1
+[agente implícito],entregar,obra,1,1,0,1
+[agente implícito],fazer,o,1,1,0,1
+[agente implícito],fazer,registro,1,1,0,1
+[agente implícito],fazer,urgência,1,1,0,1
+[agente implícito],implementar,projeto,1,1,0,1
+[agente implícito],instalar,indústria,1,1,0,1
+[agente implícito],prender,batalhão de policiamento rodoviário,1,1,0,1
+[agente implícito],prender,policial,1,1,0,1
+[agente implícito],propor,vez,1,1,0,1
+[agente implícito],reiniciar,obra,1,1,0,1
+[agente implícito],turbinar,kit,1,1,0,1
+[agente implícito],viver,vida,1,1,0,1
+agreste,visitar,terça-feira,1,1,0,0
+anúncio,marcar,conferência,1,1,0,1
+aporte,triplicar,capacidade,1,1,0,0
+aquele,vir,eu,1,1,0,0
+ariano suassuna,escolher,são josé do belmonte,1,1,0,0
+assunto,interessar,pernambuco,1,1,0,0
+belo horizonte,abrir,horizonte,1,1,0,0
+bora,celebrar,povo,1,1,0,0
+calor,fazer,pernambuco,1,1,0,0
+carinho,receber,cada,1,1,0,0
+ceo,dizer,brasil,1,1,0,0
+chão,potencializar,país,1,1,0,0
+cidade,trabalhar,bordado,1,1,0,0
+coisa,festejar,tradição,1,1,0,0
+coisa,pular,todo,1,1,0,0
+coisa,ver,gente,1,1,0,0
+conosco,seguir,forma,1,1,0,0
+construção,colocar,mulher,1,1,0,0
+consórcio nordeste,fazer,proposta,1,1,0,1
+contrato,oficializar,chegada,1,1,0,0
+deputada,aprovar,projeto,1,1,0,0
+deputada,atender,chamado,1,1,0,0
+deputado,aprovar,projeto,1,1,0,0
+deputado,atender,chamado,1,1,0,0
+desfile,espalhar,orgulho,1,1,0,0
+desfile,gerar,emprego,1,1,0,0
+desfile,movimentar,economia,1,1,0,0
+deus,abençoar,te,1,1,0,0
+deus,iluminar,vida,1,1,0,0
+dia,dedicar,filha,1,1,0,0
+dia,dedicar,filho,1,1,0,0
+dia de finados,reverenciar,morto,1,1,0,0
+edição,aquecer,turismo,1,1,0,0
+edição,bater,recorde,1,1,0,0
+edição,criar,ambiente,1,1,0,0
+edição,gerar,desenvolvimento,1,1,0,0
+edição,gerar,emprego,1,1,0,0
+edição,gerar,renda,1,1,0,0
+ela,bater,coração,1,1,0,0
+ela,gerar,emprego,1,1,0,0
+ela,ter,ideia,1,1,0,0
+ela,ter,joão,1,1,0,0
+ela,ter,nando,1,1,0,0
+eles,fabricar,produto,1,1,0,0
+eles,promover,desenvolvimento,1,1,0,0
+eles,promover,inclusão,1,1,0,0
+eles,transformar,vida,1,1,0,0
+encontro,reunir,representante,1,1,0,0
+encontro,ter,adriana,1,1,0,0
+energia,sentir,canto,1,1,0,0
+equipamento,servir,mulher,1,1,0,0
+equipamento,servir,neném,1,1,0,0
+equipe,executar,abril,1,1,0,1
+escola,nao-solicitar,item,1,1,1,1
+estrutura,fazer,parte,1,1,0,0
+estrutura,representar,avanço,1,1,0,0
+estudante,receber,material,1,1,0,0
+eu,agradecer,amigo,1,1,0,0
+eu,agradecer,carinho,1,1,0,0
+eu,agradecer,romonilson mariano,1,1,0,0
+eu,amar,@amigosdobem,1,1,0,0
+eu,amar,carinho,1,1,0,0
+eu,amar,energia,1,1,0,0
+eu,aproveitar,feriado,1,1,0,0
+eu,assistir,filme,1,1,0,0
+eu,chamar,mundo,1,1,0,0
+eu,compartilhar,aquele,1,1,0,0
+eu,conhecer,desafio,1,1,0,0
+eu,deixar,onde,1,1,0,0
+eu,deixar,porta,1,1,0,0
+eu,entrar,trend,1,1,0,0
+eu,ganhar,terço,1,1,0,0
+eu,lembrar,encontro,1,1,0,0
+eu,lembrar,eu,1,1,0,0
+eu,perder,eu,1,1,0,0
+eu,poder,cinema são luiz,1,1,0,0
+eu,poder,tudo,1,1,0,0
+eu,proteger,imagem,1,1,0,0
+eu,provar,tudo,1,1,0,0
+eu,retribuir,trabalho,1,1,0,0
+eu,tomar,decisão,1,1,0,0
+eu,tratar,assunto,1,1,0,0
+eu,viver,realidade,1,1,0,0
+exemplo,abrir,caminho,1,1,0,0
+família,correr,risco,1,1,0,0
+fenearte,movimentar,economia,1,1,0,0
+festival,reforçar,potência,1,1,0,0
+festival,virar,tradição,1,1,0,0
+foguete,nao-dar,ré,1,1,1,0
+futuro,chegar,pernambuco,1,1,0,0
+gente,colocar,pernambuco,1,1,0,0
+gente,encerrar,dia,1,1,0,0
+gente,fazer,o,1,1,0,0
+gente,fazer,parte,1,1,0,0
+gente,gostar,pernambuco,1,1,0,0
+gente,lembrar,amor,1,1,0,0
+gente,lembrar,momento,1,1,0,0
+gente,representar,avanço,1,1,0,0
+gente,saber,o,1,1,0,0
+gente,trabalhar,calor,1,1,0,0
+gente,virar,chave,1,1,0,0
+gerente,fazer,entrega,1,1,0,0
+governador,participar,festa,1,1,0,0
+governadora,participar,festa,1,1,0,0
+governo,colocar,2023,1,1,0,0
+governo,olhar,povo,1,1,0,0
+governo,ter,compromisso,1,1,0,0
+governo do estado,requalificar,população,1,1,0,1
+grupo heineken,fazer,anúncio,1,1,0,0
+imagem,ficar,memória,1,1,0,0
+integrante,ocupar,muito,1,1,0,0
+integrante,receber,auxílio-moradia,1,1,0,0
+investimento,oferecer,condição,1,1,0,0
+investimento,posicionar,produto,1,1,0,0
+investimento,ter,acordo,1,1,0,0
+investimento,ter,mauricio giamellaro,1,1,0,0
+isso,chamar,compromisso,1,1,0,0
+isso,confirmar,o,1,1,0,0
+isso,representar,desenvolvimento,1,1,0,0
+lindeza,ficar,equipamento,1,1,0,0
+maternidade,virar,realidade,1,1,0,0
+metrô do recife,colocar,2023,1,1,0,0
+ministério do meio ambiente,iniciar,avaliação,1,1,0,0
+missão,transformar,vida,1,1,0,0
+miva filho,fazer,registros da missa do vaqueiro,1,1,0,1
+mulher,governar,@‌priscilakrauseoficial,1,1,0,0
+mulher,governar,estado,1,1,0,0
+mulher,governar,eu,1,1,0,0
+nada,chegar,sofá,1,1,0,0
+nós,acompanhar,conclusão,1,1,0,0
+nós,anunciar,creche,1,1,0,0
+nós,anunciar,série,1,1,0,0
+nós,apresentar,governo,1,1,0,0
+nós,apresentar,urgência,1,1,0,0
+nós,assinar,contrato,1,1,0,0
+nós,assinar,ordem,1,1,0,0
+nós,avançar,entrega,1,1,0,0
+nós,avançar,pernambuco,1,1,0,0
+nós,beneficiar,família,1,1,0,0
+nós,colher,fruto,1,1,0,0
+nós,começar,entrega,1,1,0,0
+nós,conseguir,pouco,1,1,0,0
+nós,construir,futuro,1,1,0,0
+nós,construir,moradia,1,1,0,0
+nós,costurar,consenso,1,1,0,0
+nós,cuidar,futuro,1,1,0,0
+nós,dedicar,dia,1,1,0,0
+nós,estreitar,parceria,1,1,0,0
+nós,fazer,bom,1,1,0,0
+nós,fazer,corrente,1,1,0,0
+nós,firmar,convênio,1,1,0,0
+nós,fortalecer,segurança,1,1,0,0
+nós,garantir,atendimento,1,1,0,0
+nós,garantir,água,1,1,0,0
+nós,honrar,compromisso,1,1,0,0
+nós,inaugurar,açougue,1,1,0,0
+nós,inaugurar,dormentes,1,1,0,0
+nós,inaugurar,granito,1,1,0,0
+nós,inaugurar,serrita,1,1,0,0
+nós,inaugurar,triunfo,1,1,0,0
+nós,inaugurar,viveiros,1,1,0,0
+nós,interiorizar,saúde,1,1,0,0
+nós,investir,r$,1,1,0,0
+nós,ir,cima,1,1,0,0
+nós,ir,frente,1,1,0,0
+nós,ir,pe,1,1,0,0
+nós,lançar,ação,1,1,0,0
+nós,lançar,edital da caatinga,1,1,0,0
+nós,lançar,edição,1,1,0,0
+nós,lançar,iniciativa,1,1,0,0
+nós,lançar,recurso,1,1,0,0
+nós,levar,desenvolvimento,1,1,0,0
+nós,levar,gás,1,1,0,0
+nós,mudar,pernambuco,1,1,0,0
+nós,mudar,vida,1,1,0,0
+nós,nao-tolerar,violência,1,1,1,0
+nós,possibilitar,fonte,1,1,0,0
+nós,recolocar,estado,1,1,0,0
+nós,seguir,luta,1,1,0,0
+nós,seguir,trator,1,1,0,0
+nós,ter,confirmação,1,1,0,0
+nós,ter,emprego,1,1,0,0
+nós,trabalhar,compromisso,1,1,0,0
+nós,transformar,pernambuco,1,1,0,0
+nós,transformar,presente,1,1,0,0
+nós,virar,problema,1,1,0,0
+nós,visualizar,comandante,1,1,0,0
+nós,visualizar,lado,1,1,0,0
+o,dar,orgulho,1,1,0,0
+o,dar,você,1,1,0,0
+o,dizer,brasil,1,1,0,0
+o,nao-avançar,8,1,1,1,0
+o,vir,frente,1,1,0,0
+obra,fazer,parte,1,1,0,0
+orgulho,encontrar,conterrâneo,1,1,0,0
+outro,formar,ano,1,1,0,0
+outro,formar,intuito,1,1,0,0
+parceria,sair,papel,1,1,0,0
+pernambuco,avançar,ponta,1,1,0,0
+pernambuco,crescer,ano,1,1,0,0
+pernambuco,precisar,mudança,1,1,0,0
+pernambuco,prometer,bocado,1,1,0,0
+pernambuco,ter,governo,1,1,0,0
+pessoa,passar,corredor,1,1,0,0
+pessoa,passar,você,1,1,0,0
+planejamento,começar,2027,1,1,0,0
+poder,recontar,história,1,1,0,0
+povo,merecer,transformação,1,1,0,0
+projeto,contar,investimento,1,1,0,0
+projeto,reduzir,ipva,1,1,0,0
+proprietário,receber,r$,1,1,0,0
+que,chegar,r$,1,1,0,0
+que,fazer,cultura,1,1,0,0
+que,reafirmar,compromisso,1,1,0,0
+que,seguir,forma,1,1,0,0
+que,superar,número,1,1,0,0
+quem,fazer,estado,1,1,0,0
+quem,percorrer,trecho,1,1,0,0
+quem,perder,alguém,1,1,0,0
+quem,transformar,trabalho,1,1,0,0
+região metropolitana,haver,ano,1,1,0,0
+reunião,abrir,horizonte,1,1,0,0
+reunião,fornecer,material,1,1,0,0
+se,chamar,compromisso,1,1,0,0
+são paulo,abrir,horizonte,1,1,0,0
+te,desejar,bom,1,1,0,0
+tenente pm xavier,nao-nascer,caruaru,1,1,1,0
+terminal integrado de igarassu,sair,papel,1,1,0,0
+tonelada,chegar,campo,1,1,0,0
+trabalho,fazer,pernambuco,1,1,0,0
+troca,acontecer,derby,1,1,0,0
+troca,acontecer,quartel do comando geral,1,1,0,0
+visita,obrigar,pedro,1,1,0,1
+você,comemorar,aniversário,1,1,0,0
+você,cuidar,gente,1,1,0,0
+você,representar,nós,1,1,0,0

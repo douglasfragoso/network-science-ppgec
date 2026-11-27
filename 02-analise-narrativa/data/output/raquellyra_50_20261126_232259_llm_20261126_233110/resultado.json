@@ -1,0 +1,57 @@
+{
+ "entrada": "D:\\Documentos\\SVO_PTBR\\02-analise-narrativa\\data\\output\\raquellyra_50_20261126_232259",
+ "posts": 50,
+ "prompts_versao": "6.0",
+ "extrator": "nuvem:gemma4:31b@think",
+ "juiz": "nuvem:gemma4:31b@think",
+ "corretor_modelo": "nuvem:gemma4:31b@think",
+ "recaptura_reusada": null,
+ "fila_completa": false,
+ "posts_lista": null,
+ "triplas": "D:\\Documentos\\SVO_PTBR\\02-analise-narrativa\\data\\output\\raquellyra_50_20261126_232259\\triplets.csv",
+ "fila": 162,
+ "segundos": 444.1,
+ "segundos_recaptura": 121.8,
+ "ajustes": true,
+ "ajuste_no_longo": true,
+ "nos_genericos_contados": [
+  "quem"
+ ],
+ "segunda_recaptura": true,
+ "fila_segunda_recaptura": 137,
+ "recapturadas_2": 23,
+ "paralelo": 3,
+ "uso_llm": {
+  "chamadas": 665,
+  "tokens_entrada": 2466013,
+  "tokens_saida": 394438
+ },
+ "triplas_extrator_na_rede": 170,
+ "recapturadas": 92,
+ "corretor": true,
+ "correcao": {
+  "reprovadas": 65,
+  "chamadas_corretor": 69,
+  "acoes": {
+   "descartar": 29,
+   "corrigida": 24,
+   "duplicada": 14,
+   "igual": 2
+  },
+  "aprovadas": 20,
+  "aprovadas_certas": 0
+ },
+ "finais": {
+  "triplas": 234,
+  "extrator": 114,
+  "recaptura": 81,
+  "correcao": 20,
+  "recaptura2": 19
+ },
+ "juiz_reprovou": {
+  "correcao": 0,
+  "extrator": 54,
+  "recaptura": 11,
+  "recaptura2": 4
+ }
+}
