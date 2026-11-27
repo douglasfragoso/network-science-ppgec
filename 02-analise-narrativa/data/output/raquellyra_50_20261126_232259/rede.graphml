@@ -1,0 +1,1500 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd"><key id="d5" for="edge" attr.name="negacao" attr.type="boolean"/>
+<key id="d4" for="edge" attr.name="voz_passiva" attr.type="boolean"/>
+<key id="d3" for="edge" attr.name="post_id" attr.type="string"/>
+<key id="d2" for="edge" attr.name="verbo" attr.type="string"/>
+<key id="d1" for="node" attr.name="tendencia_agente" attr.type="double"/>
+<key id="d0" for="node" attr.name="grau_ponderado" attr.type="long"/>
+<graph edgedefault="directed"><node id="orgulho">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="conterrâneo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="investimento">
+  <data key="d0">3</data>
+  <data key="d1">0.667</data>
+</node>
+<node id="produto">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="eles">
+  <data key="d0">4</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="aporte">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="capacidade">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="persona:raquellyra">
+  <data key="d0">65</data>
+  <data key="d1">0.969</data>
+</node>
+<node id="emprego">
+  <data key="d0">4</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="você">
+  <data key="d0">3</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="aniversário">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="te">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="bom">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="momento">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="amor">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="gente">
+  <data key="d0">3</data>
+  <data key="d1">0.333</data>
+</node>
+<node id="ariano suassuna">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="são josé do belmonte">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="amigo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="romonilson mariano">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="poder">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="história">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ela">
+  <data key="d0">4</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="ideia">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="joão">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="nando">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="deputado">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="chamado">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="deputada">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="projeto">
+  <data key="d0">4</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="ipva">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="pernambuco">
+  <data key="d0">8</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="chão">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="país">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="bocado">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="miva filho">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="registros da missa do vaqueiro">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="corrente">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="dia de finados">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="morto">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="feriado">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="imagem">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="terço">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="carinho">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="estado">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="visita">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="pedro">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="escola">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="item">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="estudante">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="material">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="segurança">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="mulher">
+  <data key="d0">5</data>
+  <data key="d1">0.6</data>
+</node>
+<node id="@‌priscilakrauseoficial">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="exemplo">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="caminho">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="deus">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="vida">
+  <data key="d0">4</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="mudança">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="série">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="equipe">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="abril">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="edital da caatinga">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="recurso">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="viveiros">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="dormentes">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="granito">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="triunfo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="serrita">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ação">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="r$">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="gás">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="fonte">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ministério do meio ambiente">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="avaliação">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="consórcio nordeste">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="proposta">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="açougue">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ordem">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="creche">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="entrega">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="desenvolvimento">
+  <data key="d0">3</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="consenso">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="problema">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="proprietário">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="integrante">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="muito">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="auxílio-moradia">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="moradia">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="família">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="risco">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="tudo">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="contrato">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="chegada">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="maternidade">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="realidade">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="saúde">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="atendimento">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="equipamento">
+  <data key="d0">3</data>
+  <data key="d1">0.667</data>
+</node>
+<node id="neném">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="inclusão">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="energia">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="@amigosdobem">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="governo do estado">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="população">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="filme">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="lindeza">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="futuro">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="convênio">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="presente">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="terminal integrado de igarassu">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="papel">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="mundo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="coisa">
+  <data key="d0">3</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="todo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="tradição">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="água">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="desfile">
+  <data key="d0">3</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="economia">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="festival">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="potência">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ponta">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="edição">
+  <data key="d0">6</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="recorde">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="renda">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="turismo">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="ambiente">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="fruto">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="fenearte">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="governo">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="compromisso">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="canto">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="missão">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="desafio">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="encontro">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="representante">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="construção">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="anúncio">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="conferência">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="estrutura">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="avanço">
+  <data key="d0">2</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="condição">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="chave">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="violência">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="assunto">
+  <data key="d0">2</data>
+  <data key="d1">0.5</data>
+</node>
+<node id="parceria">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="confirmação">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="reunião">
+  <data key="d0">2</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="horizonte">
+  <data key="d0">3</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="são paulo">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="belo horizonte">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="conclusão">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<node id="povo">
+  <data key="d0">1</data>
+  <data key="d1">1.0</data>
+</node>
+<node id="transformação">
+  <data key="d0">1</data>
+  <data key="d1">0.0</data>
+</node>
+<edge source="orgulho" target="conterrâneo" id="0">
+  <data key="d2">encontrar</data>
+  <data key="d3">17969084831113473</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="investimento" target="produto" id="0">
+  <data key="d2">posicionar</data>
+  <data key="d3">18022118062494743</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="investimento" target="condição" id="0">
+  <data key="d2">oferecer</data>
+  <data key="d3">18080934580743850</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="eles" target="produto" id="0">
+  <data key="d2">fabricar</data>
+  <data key="d3">18022118062494743</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="eles" target="vida" id="0">
+  <data key="d2">transformar</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="eles" target="desenvolvimento" id="0">
+  <data key="d2">promover</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="eles" target="inclusão" id="0">
+  <data key="d2">promover</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="aporte" target="capacidade" id="0">
+  <data key="d2">triplicar</data>
+  <data key="d3">18022118062494743</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="emprego" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18022118062494743</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="momento" id="0">
+  <data key="d2">lembrar</data>
+  <data key="d3">18083263813357546</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="amor" id="0">
+  <data key="d2">lembrar</data>
+  <data key="d3">18083263813357546</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="amigo" id="0">
+  <data key="d2">agradecer</data>
+  <data key="d3">17918375870732535</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="romonilson mariano" id="0">
+  <data key="d2">agradecer</data>
+  <data key="d3">17918375870732535</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="pernambuco" id="0">
+  <data key="d2">mudar</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="pernambuco" id="1">
+  <data key="d2">transformar</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="pernambuco" id="2">
+  <data key="d2">colocar</data>
+  <data key="d3">18090140590701667</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="corrente" id="0">
+  <data key="d2">fazer</data>
+  <data key="d3">17996251097202277</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="feriado" id="0">
+  <data key="d2">aproveitar</data>
+  <data key="d3">18028590385703561</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="imagem" id="0">
+  <data key="d2">proteger</data>
+  <data key="d3">18028590385703561</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="terço" id="0">
+  <data key="d2">ganhar</data>
+  <data key="d3">18028590385703561</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="carinho" id="0">
+  <data key="d2">agradecer</data>
+  <data key="d3">18028590385703561</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="carinho" id="1">
+  <data key="d2">amar</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="estado" id="0">
+  <data key="d2">recolocar</data>
+  <data key="d3">18078845968384786</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="segurança" id="0">
+  <data key="d2">fortalecer</data>
+  <data key="d3">18019310678073115</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="série" id="0">
+  <data key="d2">anunciar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="edital da caatinga" id="0">
+  <data key="d2">lançar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="recurso" id="0">
+  <data key="d2">lançar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="viveiros" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="dormentes" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="granito" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="triunfo" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="serrita" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="ação" id="0">
+  <data key="d2">lançar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="r$" id="0">
+  <data key="d2">investir</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="gás" id="0">
+  <data key="d2">levar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="fonte" id="0">
+  <data key="d2">possibilitar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="açougue" id="0">
+  <data key="d2">inaugurar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="ordem" id="0">
+  <data key="d2">assinar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="creche" id="0">
+  <data key="d2">anunciar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="entrega" id="0">
+  <data key="d2">começar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="vida" id="0">
+  <data key="d2">mudar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="desenvolvimento" id="0">
+  <data key="d2">levar</data>
+  <data key="d3">18434340250019461</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="consenso" id="0">
+  <data key="d2">costurar</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="problema" id="0">
+  <data key="d2">virar</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="moradia" id="0">
+  <data key="d2">construir</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="família" id="0">
+  <data key="d2">beneficiar</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="tudo" id="0">
+  <data key="d2">provar</data>
+  <data key="d3">18031724660494167</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="tudo" id="1">
+  <data key="d2">poder</data>
+  <data key="d3">18031724660494167</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="contrato" id="0">
+  <data key="d2">assinar</data>
+  <data key="d3">18062413153711016</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="saúde" id="0">
+  <data key="d2">interiorizar</data>
+  <data key="d3">18064146181709771</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="atendimento" id="0">
+  <data key="d2">garantir</data>
+  <data key="d3">18064146181709771</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="energia" id="0">
+  <data key="d2">amar</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="@amigosdobem" id="0">
+  <data key="d2">amar</data>
+  <data key="d3">18285950599214606</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="filme" id="0">
+  <data key="d2">assistir</data>
+  <data key="d3">18282481117172988</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="futuro" id="0">
+  <data key="d2">construir</data>
+  <data key="d3">18478919059019476</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="futuro" id="1">
+  <data key="d2">cuidar</data>
+  <data key="d3">17963385602713214</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="convênio" id="0">
+  <data key="d2">firmar</data>
+  <data key="d3">17963385602713214</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="presente" id="0">
+  <data key="d2">transformar</data>
+  <data key="d3">17963385602713214</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="mundo" id="0">
+  <data key="d2">chamar</data>
+  <data key="d3">18051237167023725</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="bom" id="0">
+  <data key="d2">fazer</data>
+  <data key="d3">18024530774336620</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="água" id="0">
+  <data key="d2">garantir</data>
+  <data key="d3">18084848554721053</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="fruto" id="0">
+  <data key="d2">colher</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="desafio" id="0">
+  <data key="d2">conhecer</data>
+  <data key="d3">18090140590701667</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="realidade" id="0">
+  <data key="d2">viver</data>
+  <data key="d3">18090140590701667</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="compromisso" id="0">
+  <data key="d2">honrar</data>
+  <data key="d3">18080934580743850</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="chave" id="0">
+  <data key="d2">virar</data>
+  <data key="d3">18080934580743850</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="violência" id="0">
+  <data key="d2">nao-tolerar</data>
+  <data key="d3">17905036302258116</data>
+  <data key="d4">False</data>
+  <data key="d5">True</data>
+</edge>
+<edge source="persona:raquellyra" target="assunto" id="0">
+  <data key="d2">tratar</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="parceria" id="0">
+  <data key="d2">estreitar</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="confirmação" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="persona:raquellyra" target="conclusão" id="0">
+  <data key="d2">acompanhar</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="você" target="aniversário" id="0">
+  <data key="d2">comemorar</data>
+  <data key="d3">18083263813357546</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="você" target="gente" id="0">
+  <data key="d2">cuidar</data>
+  <data key="d3">18083263813357546</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="você" target="persona:raquellyra" id="0">
+  <data key="d2">representar</data>
+  <data key="d3">18378906814056572</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="te" target="bom" id="0">
+  <data key="d2">desejar</data>
+  <data key="d3">18083263813357546</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="gente" target="avanço" id="0">
+  <data key="d2">representar</data>
+  <data key="d3">18080934580743850</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ariano suassuna" target="são josé do belmonte" id="0">
+  <data key="d2">escolher</data>
+  <data key="d3">17918375870732535</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="poder" target="história" id="0">
+  <data key="d2">recontar</data>
+  <data key="d3">18378906814056572</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ela" target="ideia" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18068597749413161</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ela" target="joão" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18068597749413161</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ela" target="nando" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18068597749413161</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ela" target="emprego" id="0">
+  <data key="d2">gerar</data>
+  <data key="d3">18062413153711016</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deputado" target="chamado" id="0">
+  <data key="d2">atender</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deputado" target="projeto" id="0">
+  <data key="d2">aprovar</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deputada" target="chamado" id="0">
+  <data key="d2">atender</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deputada" target="projeto" id="0">
+  <data key="d2">aprovar</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="projeto" target="ipva" id="0">
+  <data key="d2">reduzir</data>
+  <data key="d3">18004661065890902</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="projeto" target="investimento" id="0">
+  <data key="d2">contar</data>
+  <data key="d3">17963385602713214</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="pernambuco" target="bocado" id="0">
+  <data key="d2">prometer</data>
+  <data key="d3">18252130537201113</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="pernambuco" target="mudança" id="0">
+  <data key="d2">precisar</data>
+  <data key="d3">17865934899081078</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="pernambuco" target="ponta" id="0">
+  <data key="d2">avançar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="pernambuco" target="governo" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18233400547290500</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="chão" target="país" id="0">
+  <data key="d2">potencializar</data>
+  <data key="d3">18252130537201113</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="miva filho" target="registros da missa do vaqueiro" id="0">
+  <data key="d2">fazer</data>
+  <data key="d3">18252130537201113</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="dia de finados" target="morto" id="0">
+  <data key="d2">reverenciar</data>
+  <data key="d3">17996251097202277</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="visita" target="pedro" id="0">
+  <data key="d2">obrigar</data>
+  <data key="d3">18078845968384786</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="escola" target="item" id="0">
+  <data key="d2">nao-solicitar</data>
+  <data key="d3">18013486526126489</data>
+  <data key="d4">True</data>
+  <data key="d5">True</data>
+</edge>
+<edge source="estudante" target="material" id="0">
+  <data key="d2">receber</data>
+  <data key="d3">18013486526126489</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="mulher" target="estado" id="0">
+  <data key="d2">governar</data>
+  <data key="d3">18018581012117792</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="mulher" target="persona:raquellyra" id="0">
+  <data key="d2">governar</data>
+  <data key="d3">18018581012117792</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="mulher" target="@‌priscilakrauseoficial" id="0">
+  <data key="d2">governar</data>
+  <data key="d3">18018581012117792</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="exemplo" target="caminho" id="0">
+  <data key="d2">abrir</data>
+  <data key="d3">18018581012117792</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deus" target="te" id="0">
+  <data key="d2">abençoar</data>
+  <data key="d3">17865934899081078</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="deus" target="vida" id="0">
+  <data key="d2">iluminar</data>
+  <data key="d3">17865934899081078</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="equipe" target="abril" id="0">
+  <data key="d2">executar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="ministério do meio ambiente" target="avaliação" id="0">
+  <data key="d2">iniciar</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="consórcio nordeste" target="proposta" id="0">
+  <data key="d2">fazer</data>
+  <data key="d3">17955657413648732</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="proprietário" target="r$" id="0">
+  <data key="d2">receber</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="integrante" target="muito" id="0">
+  <data key="d2">ocupar</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="integrante" target="auxílio-moradia" id="0">
+  <data key="d2">receber</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="família" target="risco" id="0">
+  <data key="d2">correr</data>
+  <data key="d3">17845489695220797</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="contrato" target="chegada" id="0">
+  <data key="d2">oficializar</data>
+  <data key="d3">18062413153711016</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="maternidade" target="realidade" id="0">
+  <data key="d2">virar</data>
+  <data key="d3">18064146181709771</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="equipamento" target="mulher" id="0">
+  <data key="d2">servir</data>
+  <data key="d3">18064146181709771</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="equipamento" target="neném" id="0">
+  <data key="d2">servir</data>
+  <data key="d3">18064146181709771</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="energia" target="canto" id="0">
+  <data key="d2">sentir</data>
+  <data key="d3">18233400547290500</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="governo do estado" target="população" id="0">
+  <data key="d2">requalificar</data>
+  <data key="d3">18282481117172988</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="lindeza" target="equipamento" id="0">
+  <data key="d2">ficar</data>
+  <data key="d3">18282481117172988</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="terminal integrado de igarassu" target="papel" id="0">
+  <data key="d2">sair</data>
+  <data key="d3">18051237167023725</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="coisa" target="gente" id="0">
+  <data key="d2">ver</data>
+  <data key="d3">18076727191735041</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="coisa" target="todo" id="0">
+  <data key="d2">pular</data>
+  <data key="d3">18076727191735041</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="coisa" target="tradição" id="0">
+  <data key="d2">festejar</data>
+  <data key="d3">18076727191735041</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="desfile" target="economia" id="0">
+  <data key="d2">movimentar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="desfile" target="emprego" id="0">
+  <data key="d2">gerar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="desfile" target="orgulho" id="0">
+  <data key="d2">espalhar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="festival" target="tradição" id="0">
+  <data key="d2">virar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="festival" target="potência" id="0">
+  <data key="d2">reforçar</data>
+  <data key="d3">18052399784037255</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="recorde" id="0">
+  <data key="d2">bater</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="desenvolvimento" id="0">
+  <data key="d2">gerar</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="emprego" id="0">
+  <data key="d2">gerar</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="renda" id="0">
+  <data key="d2">gerar</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="turismo" id="0">
+  <data key="d2">aquecer</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="edição" target="ambiente" id="0">
+  <data key="d2">criar</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="fenearte" target="economia" id="0">
+  <data key="d2">movimentar</data>
+  <data key="d3">17903226924214110</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="governo" target="compromisso" id="0">
+  <data key="d2">ter</data>
+  <data key="d3">18233400547290500</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="missão" target="vida" id="0">
+  <data key="d2">transformar</data>
+  <data key="d3">18405835216113341</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="encontro" target="representante" id="0">
+  <data key="d2">reunir</data>
+  <data key="d3">17864000403451949</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="construção" target="mulher" id="0">
+  <data key="d2">colocar</data>
+  <data key="d3">17864000403451949</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="anúncio" target="conferência" id="0">
+  <data key="d2">marcar</data>
+  <data key="d3">17864000403451949</data>
+  <data key="d4">True</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="estrutura" target="avanço" id="0">
+  <data key="d2">representar</data>
+  <data key="d3">18080934580743850</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="assunto" target="pernambuco" id="0">
+  <data key="d2">interessar</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="reunião" target="material" id="0">
+  <data key="d2">fornecer</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="reunião" target="horizonte" id="0">
+  <data key="d2">abrir</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="são paulo" target="horizonte" id="0">
+  <data key="d2">abrir</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="belo horizonte" target="horizonte" id="0">
+  <data key="d2">abrir</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+<edge source="povo" target="transformação" id="0">
+  <data key="d2">merecer</data>
+  <data key="d3">17899451454162352</data>
+  <data key="d4">False</data>
+  <data key="d5">False</data>
+</edge>
+</graph></graphml>
