@@ -1,0 +1,348 @@
+"""Extracao LLM de ponta a ponta: spaCy -> recaptura por sentenca -> ajustes e regras da rede -> juiz
+em todas as triplas -> corretor nas reprovadas -> juiz de novo.
+
+Dois usos:
+- ``--entrada <pasta do notebook 01>`` (``triplets.csv`` + ``posts.csv`` da amostra): sem gabarito; so gera as
+  triplas finais (``triplets_llm.csv``, mesmo formato do ``triplets.csv``) para a rede (notebook 03).
+- ``--conjunto amostra_rede``: posts com gabarito; gera as triplas e mede P/R/F1 contra o gold.
+
+uso: python pipeline_llm.py (--entrada <pasta> | --conjunto amostra_rede) --saida <pasta> [--posts <csv>]
+       [--prompts configs/prompts] [--extrator nuvem:gemma4:31b@think] [--juiz nuvem:gemma4:31b@think]
+       [--paralelo 1] [--reusar-recaptura <csv>]
+
+Sem opcoes roda a configuracao de ``params.yaml`` (``extracao_llm``). ``--prompts`` e a pasta com
+``recaptura.md``, ``juiz.md`` e ``corretor.md``. ``--reusar-recaptura`` pula a recaptura e julga de
+novo uma ja feita (para iterar so no juiz). Respostas do LLM ficam em ``<saida>/cache_ollama.jsonl``:
+rodar de novo o mesmo comando retoma de onde parou.
+Saidas: triplas_finais.csv (cada tripla com origem, sentenca_id, veredito do juiz, casa com o gold),
+nao_encontradas.csv (gold que faltou, com o motivo) e resultado.json.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+from time import perf_counter
+
+import pandas as pd
+import yaml
+
+RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ))
+import avaliacao_svo as av  # noqa: E402
+import llm_cliente as lc  # noqa: E402
+import extracao as rc  # noqa: E402
+import svo_utils as su  # noqa: E402
+
+C = rc.CHAVE
+
+
+def main():
+    """Linha de comando: ``--entrada`` (amostra, sem gabarito) ou ``--conjunto`` (mede P/R/F1)."""
+    sys.stdout.reconfigure(encoding="utf-8")
+    executar()
+
+
+def executar(argv=None):
+    """Roda a extracao LLM com os argumentos da linha de comando (lista, ou ``sys.argv``) e devolve o
+    resultado (o mesmo que vai para ``resultado.json``). Usado pela linha de comando e pelo notebook 04."""
+    a, CFG = ler_argumentos(argv)
+    params = yaml.safe_load((RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8"))
+    prompts = rc.carregar_prompts(a.prompts)
+    nlp = su.carregar_modelo()
+    if a.entrada:
+        return rodar(a, CFG, params, prompts, nlp, *carregar_amostra(a))
+    return rodar(a, CFG, params, prompts, nlp, *carregar_conjunto(a, CFG, params, prompts))
+
+
+def ler_argumentos(argv=None):
+    """Argumentos com os padroes de ``params.extracao_llm``. Devolve ``(a, CFG)``.
+    Sem ``argv`` le ``sys.argv``; o notebook 02 passa uma lista."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--conjunto", default="amostra_rede")
+    ap.add_argument("--entrada", default=None,
+                    help="pasta do notebook 01 (triplets.csv + posts.csv): roda sem gabarito, so gera as triplas")
+    ap.add_argument("--saida", required=True)
+    CFG = yaml.safe_load((RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8")).get("extracao_llm", {})
+    ap.add_argument("--prompts", default=str(RAIZ / CFG.get("prompts", "configs/prompts")))
+    ap.add_argument("--extrator", default=CFG.get("extrator", "nuvem:gemma4:31b@think"))
+    ap.add_argument("--juiz", default=CFG.get("juiz", "nuvem:gemma4:31b@think"))
+    ap.add_argument("--think", default=CFG.get("think"))
+    ap.add_argument("--reusar-recaptura", default=None)
+    ap.add_argument("--ajustes", action="store_true",
+                    help="regras de ajuste da captura (extracao.ajustar_captura) no extrator e na recaptura")
+    ap.add_argument("--ajuste-no-longo", action="store_true",
+                    help="liga a A4 (no longo -> nucleo): no de 'tipo + nome proprio' vira o nucleo")
+    ap.add_argument("--corretor", action="store_true",
+                    help="refletir e corrigir: a tripla reprovada volta a LLM com o motivo (corretor.md)")
+    ap.add_argument("--triplas", default=None,
+                    help="CSV de triplas do extrator; padrao: ultima avaliacao")
+    ap.add_argument("--fila-completa", action="store_true",
+                    help="verbos que ja tem tripla na rede tambem vao a recaptura (so relacoes novas)")
+    ap.add_argument("--posts", default=None,
+                    help="CSV com coluna post_id: restringe a execucao a esses posts")
+    ap.add_argument("--corretor-modelo", default=None,
+                    help="modelo do corretor (padrao: o do --extrator); permite combinar modelos por etapa")
+    ap.add_argument("--paralelo", type=int, default=CFG.get("chamadas_em_paralelo", 1),
+                    help="chamadas simultaneas por etapa (Ollama: 1; OpenAI paga: ex. 8)")
+    ap.add_argument("--sem-cache", action="store_true",
+                    help="nao usa <saida>/cache_ollama.jsonl (padrao: cache ligado, retoma sem repagar chamadas)")
+    a = ap.parse_args(argv)
+    # padroes de params.extracao_llm: ajustes + A4
+    a.ajustes = a.ajustes or bool(CFG.get("ajustes", False))
+    a.ajuste_no_longo = a.ajuste_no_longo or bool(CFG.get("ajuste_no_longo", False))
+    a.corretor = a.corretor or bool(CFG.get("corretor", False))
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    return a, CFG
+
+
+def carregar_conjunto(a, CFG, params, prompts):
+    """Gabarito (``--conjunto``): triplas do extrator, posts e gold, sem os posts de ``posts_fora_da_medida``."""
+    AV = params["avaliacao"]
+    if a.triplas:
+        trip = pd.read_csv(a.triplas, dtype=str, keep_default_na=False)
+    else:
+        pasta = su.resolver_ultima_saida(RAIZ / "data" / "output", f"{a.conjunto}_triplas.csv")
+        a.triplas = str((pasta / f"{a.conjunto}_triplas.csv").relative_to(RAIZ))
+        trip = pd.read_csv(RAIZ / a.triplas, dtype=str, keep_default_na=False)
+    gold = pd.read_csv(RAIZ / "data" / "gabaritos" / a.conjunto / AV["gold_arquivo"], dtype=str, keep_default_na=False)
+    posts = pd.read_csv(RAIZ / "data" / "gabaritos" / a.conjunto / "posts.csv", dtype=str, keep_default_na=False)
+    fora = {str(x) for x in CFG.get("posts_fora_da_medida", [])}
+    posts = posts[posts.post_id.isin(gold.post_id) & ~posts.post_id.isin(fora)]
+    if a.posts:
+        posts = posts[posts.post_id.isin(set(pd.read_csv(a.posts, dtype=str).post_id))]
+    ids = set(posts.post_id)
+    trip, gold = trip[trip.post_id.isin(ids)], gold[gold.post_id.isin(ids)]
+    return trip, posts, gold
+
+
+def carregar_amostra(a):
+    """Triplas e posts da pasta do notebook 01 (sem gabarito)."""
+    pasta = Path(a.entrada)
+    if not (pasta / "posts.csv").exists():
+        raise FileNotFoundError(f"{pasta / 'posts.csv'} ausente: rode de novo o notebook 01 (ele salva os textos da amostra)")
+    trip = pd.read_csv(pasta / "triplets.csv", dtype=str, keep_default_na=False)
+    trip["verbo"] = trip["verbo_negado"]                 # a avaliacao e o fluxo usam o verbo com 'nao-'
+    posts = pd.read_csv(pasta / "posts.csv", dtype=str, keep_default_na=False)
+    if a.posts:
+        posts = posts[posts.post_id.isin(set(pd.read_csv(a.posts, dtype=str).post_id))]
+    trip = trip[trip.post_id.isin(set(posts.post_id))]
+    a.triplas = str(pasta / "triplets.csv")
+    return trip, posts, None
+
+
+def iniciar(a, CFG, params, prompts, nlp, trip, posts, gold):
+    """Estado da rodada. Cada etapa recebe o dicionario, acrescenta as chaves que produz e o devolve."""
+    saida = Path(a.saida)
+    saida.mkdir(parents=True, exist_ok=True)
+    lc.ligar_cache(saida, not a.sem_cache)
+    return {"a": a, "CFG": CFG, "params": params, "prompts": prompts, "nlp": nlp,
+            "trip": trip, "posts": posts, "gold": gold, "tem_gold": gold is not None,
+            "AV": params["avaliacao"], "G_CFG": params["grafo"], "ids": set(posts.post_id),
+            "saida": saida, "t0": perf_counter()}
+
+
+def etapa_fila(e):
+    """Passo 1: triplas do extrator que entram na rede (com os ajustes, se ligados) e as sentencas da fila
+    da recaptura (verbo sem tripla na rede)."""
+    a, AV, trip = e["a"], e["AV"], e["trip"]
+    for f in AV["flags_da_rede"]:
+        if f not in trip:
+            trip[f] = "False"
+    e["contados"] = AV.get("nos_genericos_contados", [])   # `quem` conta na avaliacao
+    e["rede_original"], e["rede"] = _rede_do_extrator(a, trip, e["nlp"], AV["flags_da_rede"], e["contados"])
+    a.fila_completa = a.fila_completa or bool(e["CFG"].get("fila_inclui_verbos_com_tripla", False))
+    sent = rc.sentencas_do_corpus(e["posts"], trip, AV["flags_da_rede"], e["nlp"], e["contados"],
+                                  verbos_com_tripla=a.fila_completa)
+    sent.to_csv(e["saida"] / "sentencas.csv", index=False, encoding="utf-8")
+    e["sent"] = sent
+    e["fila"] = sent[sent["motivo"] != ""]
+    return e
+
+
+def etapa_recaptura(e):
+    """Passo 2: a LLM recaptura as relacoes que faltam nas sentencas da fila (ou reusa a de uma rodada
+    anterior, ``--reusar-recaptura``); depois os ajustes e as regras da rede."""
+    rec = _recapturar(e["a"], e["fila"], e["prompts"], e["nlp"], e["ids"])
+    e["segundos_recaptura"] = round(perf_counter() - e["t0"], 1)
+    e["rec"] = _filtrar_recaptura(e["a"], rec, e["rede"], e["nlp"], e["contados"])
+    return e
+
+
+def etapa_juiz(e):
+    """Passo 3: o juiz (LLM) aprova ou reprova cada tripla, as do extrator e as recapturadas."""
+    ext = e["rede"].assign(origem="extrator", sentenca_id="", motivo="")
+    e["novas"] = e["rec"].assign(origem="recaptura")
+    todas = pd.concat([ext, e["novas"]], ignore_index=True)
+    e["juiz"] = lc.chat_da_especificacao(e["a"].juiz, paralelo=e["a"].paralelo, think=e["a"].think)
+    todas = todas.join(rc.julgar_llm(e["juiz"], todas, e["prompts"]["juiz"]))
+    todas["casa"] = (av.rotular_extraidas(e["gold"], todas[C], e["AV"]["equivalencias"]).values
+                     if e["tem_gold"] else False)
+    e["sem_correcao"] = todas[todas["juiz_aprova"]]
+    e["todas"] = todas
+    todas.to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")   # salvo antes do corretor
+    return e
+
+
+def etapa_corretor(e):
+    """Passos 4-5: as reprovadas voltam ao LLM com o motivo; as corrigidas que o juiz aprova entram
+    com origem ``correcao``. So roda com ``--corretor`` (``extracao_llm.corretor``)."""
+    e["correcao"] = {}
+    if e["a"].corretor:
+        e["todas"], e["correcao"] = _corrigir(e["a"], e["todas"], e["sent"], e["sem_correcao"], e["juiz"],
+                                              e["prompts"], e["nlp"], e["contados"], e["gold"],
+                                              e["AV"]["equivalencias"], e["saida"])
+    return e
+
+
+def etapa_final(e):
+    """Saida: triplas finais (aprovadas pelo juiz). Sem gabarito, tambem a rede (``triplets_llm.csv``)."""
+    e["final"] = e["todas"][e["todas"]["juiz_aprova"].astype(bool)]
+    if not e["tem_gold"]:   # so a amostra vira rede (o notebook 03 resolve o triplets_llm.csv mais recente)
+        G = e["G_CFG"]
+        rede_llm = rc.triplas_para_rede(e["final"], e["posts"], G.get("aliases_persona", {}),
+                                        G.get("unificar_persona", True))
+        rede_llm.to_csv(e["saida"] / "triplets_llm.csv", index=False, encoding="utf-8")
+    e["todas"].to_csv(e["saida"] / "triplas_finais.csv", index=False, encoding="utf-8")
+    return e
+
+
+def etapa_resultado(e):
+    """Grava ``resultado.json`` (com gabarito: P/R/F1 por estagio e ``nao_encontradas.csv``) e devolve o dicionario."""
+    a, saida, AV = e["a"], e["saida"], e["AV"]
+    comum = {"posts": len(e["ids"]), "prompts_versao": rc.versao_dos_prompts(e["prompts"]),
+             "extrator": a.extrator, "juiz": a.juiz, "corretor_modelo": a.corretor_modelo or a.extrator,
+             "recaptura_reusada": a.reusar_recaptura, "fila_completa": a.fila_completa, "posts_lista": a.posts,
+             "triplas": a.triplas, "fila": len(e["fila"]), "segundos": round(perf_counter() - e["t0"], 1),
+             "segundos_recaptura": e["segundos_recaptura"], "ajustes": a.ajustes,
+             "ajuste_no_longo": a.ajuste_no_longo, "nos_genericos_contados": e["contados"]}
+    if e["tem_gold"]:
+        out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
+                                    e["final"], e["todas"], e["correcao"], conjunto=a.conjunto,
+                                    corretor=a.corretor, equivalencias=AV["equivalencias"],
+                                    n_boot=e["CFG"].get("n_boot", 2000), seed=e["params"]["seed"])
+        falt.to_csv(saida / "nao_encontradas.csv", index=False, encoding="utf-8")
+    else:
+        todas = e["todas"]
+        out = {"entrada": a.entrada, **comum, "triplas_extrator_na_rede": len(e["rede_original"]),
+               "recapturadas": int(len(e["novas"])), "corretor": a.corretor, "correcao": e["correcao"],
+               "finais": {"triplas": len(e["final"]), **e["final"]["origem"].value_counts().to_dict()},
+               "juiz_reprovou": {o: int((~g["juiz_aprova"].astype(bool)).sum()) for o, g in todas.groupby("origem")}}
+    (saida / "resultado.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    return out
+
+
+def rodar(a, CFG, params, prompts, nlp, trip, posts, gold):
+    """As etapas em sequencia (a mesma ordem que o notebook 02 mostra, uma por celula)."""
+    e = iniciar(a, CFG, params, prompts, nlp, trip, posts, gold)
+    for etapa in (etapa_fila, etapa_recaptura, etapa_juiz, etapa_corretor, etapa_final):
+        e = etapa(e)
+    return etapa_resultado(e)
+
+
+def _rede_do_extrator(a, trip, nlp, flags_da_rede, contados):
+    """Triplas do extrator que entram na rede, antes e depois dos ajustes (``--ajustes``)."""
+    rede = trip[av.na_visao_da_rede(trip, flags_da_rede, contados)].reset_index(drop=True)
+    rede_original = rede.copy()
+    if a.ajustes:
+        rede, fica = rc.ajustar_captura(rede, nlp, no_longo=a.ajuste_no_longo)
+        rede = rede[fica].drop_duplicates(C).reset_index(drop=True)
+    return rede_original, rede
+
+
+def _recapturar(a, fila, prompts, nlp, ids):
+    """Recaptura das sentencas da fila pela LLM, ou a de uma rodada anterior (``--reusar-recaptura``)."""
+    if not a.reusar_recaptura:
+        chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
+        return rc.recapturar_llm(chat, fila, prompts["recaptura"], nlp, a.extrator)
+    rec = pd.read_csv(a.reusar_recaptura, dtype=str, keep_default_na=False)
+    rec = rec[rec.post_id.isin(ids)][[c for c in rec.columns if not c.startswith(("juiz_", "casa"))]]
+    if "origem" in rec:                       # triplas_finais.csv traz tambem as do extrator
+        rec = rec[rec["origem"] == "recaptura"]
+    return rec
+
+
+def _filtrar_recaptura(a, rec, rede, nlp, contados):
+    """Ajustes e regras da rede na recaptura; tira o que o extrator ja tem na rede."""
+    if not len(rec):
+        return rec
+    if a.ajustes:
+        rec, fica = rc.ajustar_captura(rec, nlp, no_longo=a.ajuste_no_longo)
+        rec = rec[fica]
+    rec = rec[rc.regras_da_rede(rec, contados)].drop_duplicates(C)
+    if not len(rec):
+        return rec
+    na_rede = set(map(tuple, rede[C].values))
+    return rec[[tuple(x) not in na_rede for x in rec[C].values]]
+
+
+def _corrigir(a, todas, sent, sem_correcao, juiz, prompts, nlp, contados, gold, equivalencias, saida):
+    """Corretor nas reprovadas pelo juiz; as corrigidas aprovadas entram em ``todas`` com origem ``correcao``."""
+    anterior = dict(zip(zip(sent.post_id, sent.texto), sent.texto_anterior))
+    todas["contexto"] = [anterior.get((p, x), "") for p, x in zip(todas.post_id, todas.sentenca)]
+    ja = set(map(tuple, sem_correcao[C].values))
+    corretor = lc.chat_da_especificacao(a.corretor_modelo or a.extrator, paralelo=a.paralelo, think=a.think)
+    tent = rc.corrigir_reprovadas(corretor, juiz, todas[~todas["juiz_aprova"]], prompts["corretor"],
+                                  prompts["juiz"], nlp, ja, no_longo=a.ajuste_no_longo,
+                                  nos_contados=contados)
+    if not len(tent):
+        return todas, {}
+    tent["casa"] = False
+    ok = tent["acao"] == "corrigida"
+    if ok.any() and gold is not None:
+        tent.loc[ok, "casa"] = av.rotular_extraidas(gold, tent.loc[ok, C].reset_index(drop=True),
+                                                    equivalencias).values
+    tent.to_csv(saida / "correcoes.csv", index=False, encoding="utf-8")
+    aprov = tent[tent["juiz_aprova"].astype(bool)]
+    todas = pd.concat([todas, aprov.assign(origem="correcao")[
+        [c for c in aprov.columns if c in todas.columns or c == "origem"]]], ignore_index=True)
+    correcao = {"reprovadas": int(len(tent[tent["rodada"] == 1])),
+                "chamadas_corretor": len(tent), "acoes": tent["acao"].value_counts().to_dict(),
+                "aprovadas": len(aprov), "aprovadas_certas": int(aprov["casa"].astype(bool).sum())}
+    return todas, correcao
+
+
+def _resultado_gold(comum, gold, rede_original, rede, sem_correcao, final, todas, correcao, *,
+                    conjunto, corretor, equivalencias, n_boot, seed):
+    """P/R/F1 de cada estagio contra o gold, comparacao antes x depois e o gold que faltou (com o motivo)."""
+    eq = equivalencias
+    det_base = av.casar_triplas(gold, rede_original[C], eq)
+    det = av.casar_triplas(gold, final[C], eq)
+    cmp = av.comparar_versoes(det_base, det, n_boot=n_boot, seed=seed)
+    falt = det[(det.gold_verbo != "") & ~det.match_generoso].copy()
+    fv = final.groupby("post_id")["verbo"].apply(set).to_dict()
+    falt["motivo"] = ["agente implicito" if s == "[agente implícito]" else
+                      ("no diferente" if v in fv.get(p, set()) else "verbo nao achado")
+                      for p, s, v in zip(falt.post_id, falt.gold_sujeito, falt.gold_verbo)]
+    G = int((gold.verbo != "").sum())
+    out = {"conjunto": conjunto, "gold": G, **comum,
+           "antes": _prf(det_base, len(rede_original)),
+           "so_ajustes_sem_llm": _prf(av.casar_triplas(gold, rede[C], eq), len(rede)),
+           "depois": _prf(det, len(final), certas=int(det.match_generoso.sum())),
+           "sem_correcao": _prf(av.casar_triplas(gold, sem_correcao[C], eq), len(sem_correcao)),
+           "corretor": corretor, "correcao": correcao,
+           "juiz_extrator": _contagem_do_juiz(todas[todas.origem == "extrator"]),
+           "juiz_recaptura": _contagem_do_juiz(todas[todas.origem == "recaptura"]),
+           "nao_encontradas": falt["motivo"].value_counts().to_dict(), **cmp}
+    return out, falt
+
+
+def _prf(det, n_triplas, **extra):
+    """Precisao, recall e F1 (criterio generoso) de um pareamento ``casar_triplas``."""
+    r = av.resumo_avaliacao(det).set_index("criterio").loc["generoso"]
+    return {"triplas": n_triplas, **extra, "precisao": r["precisao"], "recall": r["recall"], "f1": r["f1"]}
+
+
+def _contagem_do_juiz(df):
+    """Acertos e erros do juiz contra o gold (``casa``)."""
+    y, d = df["casa"].astype(bool), df["juiz_aprova"].astype(bool)
+    return {"triplas": len(df), "certas": int(y.sum()), "aprova_certa": int((y & d).sum()),
+            "reprova_certa": int((y & ~d).sum()), "reprova_errada": int((~y & ~d).sum()),
+            "aprova_errada": int((~y & d).sum())}
+
+
+if __name__ == "__main__":
+    main()

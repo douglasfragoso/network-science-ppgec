@@ -1,0 +1,23 @@
+# Ambiente
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Dados
+docs/**
+**/data/input/*
+!**/data/input/.gitkeep
+**/data/output/
+
+# Ferramentas
+.deepeval/
+.claude/
+.vscode/
+.idea/
+
+# SO
+*.stackdump
+.DS_Store
+Thumbs.db

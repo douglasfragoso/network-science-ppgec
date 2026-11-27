@@ -1,0 +1,72 @@
+# =============================================================================
+# 01-preprocessing — corpus Instagram (Raquel Lyra, 2023-2025)
+# =============================================================================
+# Os CSVs brutos sao lidos direto de docs/Datasets/ (raw_glob, relativo a notebooks/).
+# Cada CSV vive em uma pasta por governador; a pasta e a chave de `arquivos`,
+# que define governador/uf. A coluna Profile do CSV nao e usada como identificador
+# (fica preservada como profile_raw).
+#
+# Chaves consumidas por notebooks/01_preprocessing.ipynb:
+#   raw_glob, output_subdir, csv.sep, csv.encoding, text_column, id_column,
+#   language, rename, drop, add_constants, arquivos, date_format,
+#   emoji_handling, hashtag_handling, quebra_de_linha_handling, min_doc_length, min_words
+# =============================================================================
+
+corpora:
+  instagram:
+    raw_glob: ../../docs/Datasets/*/*.csv
+    output_subdir: instagram
+
+    csv:
+      sep: ";"
+      encoding: utf-8-sig      # arquivos tem BOM
+
+    text_column: message
+    id_column: post_id         # Post-ID ja vem unico do coletor
+    language: pt
+
+    rename:
+      Date: data
+      Profile: profile_raw
+      Message: message
+      Post-ID: post_id
+      Profile-ID: profile_id
+      Number of Likes: likes
+      Number of comments: comentarios
+      "Reactions, Comments & Shares": interacoes
+      Post interaction rate: taxa_interacao
+
+    drop:
+      - Link
+      - "Unnamed: 13"                          # coluna vazia gerada pelo ';' final
+      - Reach per post                         # 100% nula
+      - Interactions per impression/view       # 100% nula
+      - Post comments negative sentiment share # 100% nula
+
+    add_constants:
+      platform: instagram
+
+    # pasta em docs/Datasets/ -> metadados do governador
+    arquivos:
+      "Raquel_Lyra_PE[2023-2025]":        {governador: Raquel Lyra,        uf: PE}
+
+    date_format: "%d/%m/%Y %H:%M"
+    date_formats:
+      - "%d/%m/%Y %H:%M"
+      - "%Y-%m-%d %H:%M:%S"
+
+    # Limpeza de texto voltada ao dependency parsing (spaCy):
+    #   remove  -> emojis apagados (demojize criaria tokens :coracao: lidos como substantivo)
+    #   extract -> hashtags vao para a coluna `hashtags` e saem do texto
+    emoji_handling: remove
+    hashtag_handling: extract
+    quebra_de_linha_handling: fronteira   # espaco | fronteira -- fronteira poe ". " entre linhas sem pontuacao final
+    deduplicar_por: governador
+    descricao_acessibilidade_handling: extract   # extract | keep -- separa o texto de descricao visual
+
+    min_doc_length: 20
+    min_words: 5               # minimo para o langdetect ser estavel
+
+# =============================================================================
+default_corpus: instagram
+seed: 42

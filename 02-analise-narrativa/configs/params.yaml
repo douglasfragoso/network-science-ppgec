@@ -1,0 +1,94 @@
+# === 02-analise-narrativa — MVP SVO + rede ===
+# Caminhos sao relativos a pasta notebooks/.
+
+spacy:
+  model: pt_core_news_lg        # obrigatorio o _lg: o _sm erra dependencias demais
+
+corpus:
+  preprocessing_output: ../../01-preprocessing/data/output/instagram   # resolve a subpasta mais recente
+  fallback: ../data/input/corpus_limpo.csv                              # se nao houver saida do 01
+  text_column: message
+  id_column: post_id
+
+# Selecao do que entra na extracao SVO
+amostra:
+  governadores: [Raquel Lyra]   # lista de nomes (coluna `governador`), ou a string `all`
+  n_posts: 50                   # null = todos os posts dos governadores escolhidos
+  seed: 42
+
+# Etapas do metodo: SVO (notebook 01) sempre; a extracao LLM e uma etapa que se liga ou desliga
+etapas:
+  extracao_llm: true   # true = o notebook 02 chama o LLM (recaptura, juiz, corretor) e a rede (03) usa as triplas dele;
+                       # false = o 02 nao chama nada e a rede usa as triplas do SVO
+
+grafo:
+  min_frequencia: 1             # peso minimo da aresta agregada (subir quando o corpus crescer)
+  min_posts_distintos: 1        # ao escalar, exigir evidencias em posts diferentes
+  min_frases_distintas: 1       # ao escalar, evitar que um texto repetido sustente sozinho a aresta
+  excluir_autolacos_persona: true  # remove laços de persona causados por reflexivos/parser; triplas brutas ficam
+  top_n_nos: 30                 # nos na figura principal, por grau ponderado
+  ego_max_nos: 40               # corte da ego-network (centro, vizinhos diretos, depois 2 saltos); a figura completa não corta
+  excluir_objeto_via_fallback: true   # objeto vindo de obliquo sem regencia
+  excluir_duplicidade: true           # verbo com 2+ sujeitos ou objetos no parser (ambiguo); nao remove tripla repetida
+  excluir_no_generico: true          # no sem referente: que, quem, o, isso, bora, simbora
+  excluir_locucao_verbal: true          # fazer parte, dar início, ter pressa...: o guia manda não anotar
+  excluir_sujeito_oculto: false      # true = tira da rede as triplas com sujeito oculto (eu/nós inferidos da 1a pessoa)
+  excluir_no_temporal: true          # remove unidades de calendário isoladas e anos de quatro dígitos da rede
+  excluir_no_nao_entidade: true      # remove quantidade/medida (24h, 4,5, km, %) e palavras funcionais (um, cada, de o); só a rede, o F1 não muda
+  unificar_persona: true             # normaliza 1a pessoa e aliases explícitos por governador
+  aliases_persona:
+    "Raquel Lyra": ["Raquel Lyra", "Raquel"]
+  comunidades:                       # Louvain sem persona, nulo de grau, Radicchi
+    semente: 42
+    n_sementes: 20
+    n_nulos: 1000
+    trocas_por_aresta: 10
+    n_bootstrap: 200
+    z_minimo: 2                      # criterios de estrutura alem da estrela
+    ari_sementes_minimo: 0.8
+    ari_bootstrap_minimo: 0.5
+  figura:
+    largura: 14
+    altura: 10
+    dpi: 150
+
+
+# Avaliacao (notebook 04_avaliacao): gabarito em data/gabaritos/<conjunto>/{posts,gold}.csv
+avaliacao:
+  conjuntos: [amostra_rede]
+  # Flags que a rede descarta por padrão (grafo.excluir_*); a avaliação também mede essa visão.
+  flags_da_rede: [objeto_via_fallback, sujeitos_multiplos, objetos_multiplos, no_generico_sujeito, no_generico_objeto, locucao_verbal]
+  # No generico que a AVALIACAO conta: `quem` (relativa livre)
+  # continua fora da rede final (grafo.excluir_no_generico), mas o gold o anota e a medida o conta.
+  nos_genericos_contados: [quem]
+  gold_arquivo: gold.csv              # gabarito auditado
+  equivalencias:
+    - {campo: objeto, extraida: "r$", gold: ["mil", "milhão", "bilhão"], criterio: estrito, motivo: "valor em reais: o parser ancora no simbolo R$"}
+    - {campo: sujeito, extraida: "ela", gold: "indústria", criterio: estrito, post_id: "18062413153711016", motivo: "pronome resolvido para o antecedente na mesma frase"}
+    - {campo: sujeito, extraida: "morar bem", gold: "programa", criterio: generoso, post_id: "18092848234864784", motivo: "nome proprio do programa x termo generico"}
+
+# Extracao LLM (notebook 02 e pipeline_llm.py)
+extracao_llm:
+  extrator: nuvem:gemma4:31b@think   # recaptura e corretor (salvo --corretor-modelo)
+  juiz: nuvem:gemma4:31b@think
+  think: null                        # o raciocinio vai no sufixo @ de cada modelo
+  prompts: configs/prompts           # recaptura.md, juiz.md, corretor.md
+  corretor: true
+  chamadas_em_paralelo: 1
+  fila_inclui_verbos_com_tripla: false   # true = verbos que ja tem tripla tambem voltam ao LLM
+  ajustes: true
+  ajuste_no_longo: true
+  n_boot: 2000
+  notebook_extracao:                 # notebooks/02_extracao_llm.ipynb: amostra do notebook 01, sem gabarito
+    entrada: null                    # null = saida mais recente do notebook 01 (triplets.csv + posts.csv)
+    permitir_chamadas: true          # ~6-9 chamadas por post; rodar de novo a mesma amostra reaproveita o cache
+    cache_inicial: data/output/raquellyra_50_20261108_173330_llm_20261108/cache_ollama.jsonl   # respostas da rodada final
+  notebook_avaliacao:                # notebooks/04_avaliacao.ipynb, secao da extracao LLM nos gabaritos
+    conjunto: amostra_rede
+    triplas: null                    # null = ultima avaliacao do SVO (notebook 04)
+    cache_inicial: data/output/raquellyra_50_20261108_173330_llm_20261108/cache_ollama.jsonl   # respostas ja obtidas nesta amostra
+    permitir_chamadas: false         # false: chaves invalidas no subprocesso -> so o cache, sem gastar cota
+  # Posts excluidos da medida: os usados como exemplo nos prompts e os que ficam fora por outro motivo.
+  posts_fora_da_medida: ["17864000403451949", "17963385602713214", "17954058818367234", "17966236115300287", "17998248853988317", "18035600114185410"]
+
+seed: 42

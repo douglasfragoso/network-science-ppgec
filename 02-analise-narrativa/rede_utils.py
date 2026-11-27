@@ -1,0 +1,412 @@
+"""Seleção testável dos nós e das triplas usadas na rede narrativa."""
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+from collections.abc import Mapping
+from pathlib import Path
+
+import networkx as nx
+import pandas as pd
+
+
+def filtrar_nos_temporais(df: pd.DataFrame, excluir: bool) -> pd.DataFrame:
+    """Retorna cópia sem triplas com sujeito ou objeto temporal, se solicitado."""
+    if not excluir:
+        return df.copy()
+    flags = ("no_temporal_sujeito", "no_temporal_objeto")
+    ausentes = [coluna for coluna in flags if coluna not in df.columns]
+    if ausentes:
+        raise ValueError(f"colunas de temporalidade ausentes: {', '.join(ausentes)}")
+    temporal = _flag(df, flags[0]) | _flag(df, flags[1])
+    return df.loc[~temporal].copy()
+
+
+def filtrar_nos_nao_entidade(df: pd.DataFrame, excluir: bool) -> pd.DataFrame:
+    """Retorna cópia sem triplas cujo sujeito ou objeto é quantidade/palavra funcional, se solicitado."""
+    if not excluir:
+        return df.copy()
+    flags = ("no_nao_entidade_sujeito", "no_nao_entidade_objeto")
+    ausentes = [coluna for coluna in flags if coluna not in df.columns]
+    if ausentes:
+        raise ValueError(f"colunas de nó não-entidade ausentes: {', '.join(ausentes)}")
+    nao_entidade = _flag(df, flags[0]) | _flag(df, flags[1])
+    return df.loc[~nao_entidade].copy()
+
+
+def selecionar_colunas_nos(df: pd.DataFrame, unificar_persona: bool) -> tuple[str, str]:
+    """Escolhe nós de persona ou nós brutos conforme a configuração da rede."""
+    colunas = ("sujeito_rede", "objeto_rede") if unificar_persona else ("sujeito_no", "objeto_no")
+    ausentes = [coluna for coluna in colunas if coluna not in df.columns]
+    if ausentes:
+        if unificar_persona:
+            raise ValueError(
+                "grafo.unificar_persona está ativo, mas faltam as colunas: "
+                + ", ".join(ausentes)
+            )
+        raise ValueError("colunas de nós brutos ausentes: " + ", ".join(ausentes))
+    return colunas
+
+
+def filtrar_pares_por_evidencia(df: pd.DataFrame, sujeito_col: str, objeto_col: str,
+                                min_posts: int = 1, min_frases: int = 1) -> pd.DataFrame:
+    """Mantem pares sustentados por posts e formulacoes textuais distintas."""
+    if min_posts < 1 or min_frases < 1:
+        raise ValueError("limiares de posts e frases devem ser >= 1")
+    if min_posts == min_frases == 1:
+        return df.copy()
+    colunas = [sujeito_col, objeto_col]
+    evidencias = df.groupby(colunas, dropna=False).agg(
+        n_posts=("post_id", "nunique"), n_frases=("sentenca", "nunique"))
+    validos = evidencias.index[(evidencias.n_posts >= min_posts) &
+                               (evidencias.n_frases >= min_frases)]
+    pares = pd.MultiIndex.from_frame(df[colunas])
+    return df.loc[pares.isin(validos)].copy()
+
+
+def filtrar_autolacos_persona(df: pd.DataFrame, sujeito_col: str, objeto_col: str,
+                              excluir: bool = True) -> pd.DataFrame:
+    """Retira laços de persona da rede, preservando as triplas brutas."""
+    if not excluir:
+        return df.copy()
+    sujeito = df[sujeito_col].fillna("").astype(str)
+    objeto = df[objeto_col].fillna("").astype(str)
+    autolaco = sujeito.str.startswith("persona:") & sujeito.eq(objeto)
+    return df.loc[~autolaco].copy()
+
+
+def _flag(df: pd.DataFrame, coluna: str) -> pd.Series:
+    """Flag booleana lida de bool ou de texto ("True"/"False"); ausente ou vazia conta como False."""
+    return df[coluna].astype(str).eq("True")
+
+
+def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
+                relatorio: dict | None = None) -> tuple[nx.MultiDiGraph, nx.DiGraph, pd.DataFrame]:
+    """Triplas -> (MultiDiGraph de auditoria, DiGraph agregado, triplas que entraram).
+
+    Aplica os filtros de ``params.grafo`` na ordem do notebook 03, agrega por par sujeito->objeto
+    (``peso`` = nº de triplas; ``verbos``/``rotulo``/``verbo_principal``) e corta ``peso < min_frequencia``
+    nas duas estruturas. ``relatorio`` (opcional) recebe as contagens de cada filtro.
+    """
+    from collections import Counter
+
+    import svo_utils as su
+
+    rel = relatorio if relatorio is not None else {}
+    rel["triplas_entrada"] = len(df)
+    df_rede = df[df["sujeito_no"] != su.AGENTE_IMPLICITO].copy()
+    rel["agente_implicito"] = len(df) - len(df_rede)
+
+    def _tirar(nome: str, mascara: pd.Series) -> None:
+        nonlocal df_rede
+        rel[nome] = int(mascara.sum())
+        df_rede = df_rede[~mascara].copy()
+
+    if g_cfg.get("excluir_objeto_via_fallback", False):
+        _tirar("objeto_via_fallback", _flag(df_rede, "objeto_via_fallback"))
+    if g_cfg.get("excluir_duplicidade", False):
+        _tirar("duplicidade", _flag(df_rede, "sujeitos_multiplos") | _flag(df_rede, "objetos_multiplos"))
+    if g_cfg.get("excluir_no_generico", False):
+        _tirar("no_generico", _flag(df_rede, "no_generico_sujeito") | _flag(df_rede, "no_generico_objeto"))
+    if g_cfg.get("excluir_sujeito_oculto", False):
+        _tirar("sujeito_oculto", _flag(df_rede, "sujeito_oculto"))
+    n = len(df_rede)
+    df_rede = filtrar_nos_temporais(df_rede, excluir=g_cfg.get("excluir_no_temporal", False))
+    rel["no_temporal"] = n - len(df_rede)
+    n = len(df_rede)
+    df_rede = filtrar_nos_nao_entidade(df_rede, excluir=g_cfg.get("excluir_no_nao_entidade", False))
+    rel["no_nao_entidade"] = n - len(df_rede)
+    suj, obj = selecionar_colunas_nos(df_rede, unificar_persona=g_cfg.get("unificar_persona", False))
+    rel["colunas"] = (suj, obj)
+    n = len(df_rede)
+    df_rede = filtrar_autolacos_persona(df_rede, suj, obj, g_cfg.get("excluir_autolacos_persona", True))
+    rel["autolacos_persona"] = n - len(df_rede)
+    n = len(df_rede)
+    df_rede = filtrar_pares_por_evidencia(df_rede, suj, obj, min_posts=g_cfg.get("min_posts_distintos", 1),
+                                          min_frases=g_cfg.get("min_frases_distintas", 1))
+    rel["evidencia"] = n - len(df_rede)
+    if "locucao_verbal" in df_rede.columns and g_cfg.get("excluir_locucao_verbal", False):
+        _tirar("locucao_verbal", _flag(df_rede, "locucao_verbal"))
+
+    MG = nx.MultiDiGraph()
+    for r in df_rede.itertuples(index=False):
+        MG.add_edge(getattr(r, suj), getattr(r, obj), verbo=r.verbo_negado, post_id=str(getattr(r, id_col)),
+                    voz_passiva=str(r.voz_passiva) == "True", negacao=str(r.negacao) == "True")
+    G = nx.DiGraph()
+    for u, v, d in MG.edges(data=True):
+        if G.has_edge(u, v):
+            G[u][v]["peso"] += 1
+            G[u][v]["_verbos"][d["verbo"]] += 1
+        else:
+            G.add_edge(u, v, peso=1, _verbos=Counter({d["verbo"]: 1}))
+    for u, v, d in G.edges(data=True):
+        d["verbo_principal"] = d["_verbos"].most_common(1)[0][0]
+        d["verbos"] = "|".join(f"{k}:{c}" for k, c in d["_verbos"].most_common())
+        d["rotulo"] = rotulo_verbos(d["_verbos"])
+        del d["_verbos"]
+    rel["mg_arestas"], rel["g_arestas_antes_corte"] = MG.number_of_edges(), G.number_of_edges()
+
+    fracas = [(u, v) for u, v, d in G.edges(data=True) if d["peso"] < g_cfg.get("min_frequencia", 1)]
+    G.remove_edges_from(fracas)
+    G.remove_nodes_from(list(nx.isolates(G)))
+    MG.remove_edges_from([(u, v, k) for u, v, k in MG.edges(keys=True) if not G.has_edge(u, v)])
+    MG.remove_nodes_from(list(nx.isolates(MG)))
+    rel["arestas_fracas"] = len(fracas)
+    return MG, G, df_rede
+
+
+def rotulo_verbos(contagem: Mapping[str, int]) -> str:
+    """Rótulo da aresta: todos os verbos do par, do mais ao menos frequente, separados por ' - '."""
+    return " - ".join(v for v, _ in sorted(contagem.items(), key=lambda item: (-item[1], item[0])))
+
+
+def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
+                    seed: int = 42):
+    """Grava a rede como HTML interativo (PyVis): zoom, arrastar nós e, ao passar o mouse, os verbos,
+    o peso e os posts de origem de cada aresta. `G` = DiGraph agregado (peso, rotulo); `MG` =
+    MultiDiGraph com uma aresta por tripla (post_id). Tamanho do nó pela raiz do grau ponderado e cor
+    pela tendência agente (coolwarm, a mesma escala das figuras). O JavaScript vai embutido no
+    arquivo, que abre no navegador sem internet."""
+    from matplotlib import colormaps
+    from matplotlib.colors import to_hex
+    from pyvis.network import Network
+
+    posts = defaultdict(set)
+    for u, v, d in MG.edges(data=True):
+        posts[(u, v)].add(str(d["post_id"]))
+    raiz = {n: math.sqrt(grau[n]) for n in G.nodes()}
+    r_min, r_max = min(raiz.values()), max(raiz.values())
+    p_max = max(d["peso"] for _, _, d in G.edges(data=True))
+    cmap = colormaps["coolwarm"]
+
+    net = Network(height="900px", width="100%", directed=True, cdn_resources="in_line")
+    for n in G.nodes():
+        tamanho = 25 if r_max == r_min else 10 + 40 * (raiz[n] - r_min) / (r_max - r_min)
+        net.add_node(n, label=n, size=tamanho, color=to_hex(cmap(float(tendencia[n]))),
+                     title=f"{n}\ngrau ponderado: {grau[n]:g}\ntendência agente: {tendencia[n]:.2f}")
+    for u, v, d in G.edges(data=True):
+        net.add_edge(u, v, label=d["rotulo"], width=1 + 4 * d["peso"] / p_max,
+                     title=f"{u} → {v}\nverbos: {d['rotulo']}\npeso: {d['peso']}\n"
+                           f"posts: {', '.join(sorted(posts[(u, v)]))}")
+    net.set_options(json.dumps({
+        "layout": {"randomSeed": seed},
+        "nodes": {"font": {"size": 14}},
+        "edges": {"arrows": {"to": {"enabled": True, "scaleFactor": 0.5}}, "color": {"color": "#999999"},
+                  "font": {"size": 10, "align": "middle"}, "smooth": {"type": "continuous"}},
+        "physics": {"barnesHut": {"gravitationalConstant": -8000, "springLength": 220},
+                    "stabilization": {"iterations": 300}},
+        "interaction": {"hover": True, "navigationButtons": True},
+    }))
+    # write_html do PyVis grava na codificação padrão do sistema (cp1252 no Windows) e quebra com acentos
+    Path(destino).write_text(net.generate_html(notebook=False), encoding="utf-8")
+    return net
+
+
+def eh_persona(no) -> bool:
+    """True se o nó é a persona de um governador (`persona:<slug>`: eu, nós, a gente e o nome dele)."""
+    return str(no).startswith("persona:")
+
+
+def grafo_nao_dirigido(G: nx.DiGraph) -> nx.Graph:
+    """Versão não dirigida da rede agregada: A->B e B->A viram uma aresta com os pesos somados."""
+    U = nx.Graph()
+    U.add_nodes_from(G.nodes())
+    for u, v, d in G.edges(data=True):
+        peso = d.get("peso", 1)
+        if U.has_edge(u, v):
+            U[u][v]["peso"] += peso
+        else:
+            U.add_edge(u, v, peso=peso)
+    return U
+
+
+def rede_sem_persona(U: nx.Graph) -> tuple[nx.Graph, dict]:
+    """Remove os nós ``persona:*`` e os isolados que sobram; devolve a rede e a cobertura."""
+    R = U.copy()
+    R.remove_nodes_from([n for n in U if eh_persona(n)])
+    R.remove_nodes_from(list(nx.isolates(R)))
+    total = U.number_of_nodes()
+    info = {"nos_total": total, "nos_restantes": R.number_of_nodes(),
+            "cobertura_nos": R.number_of_nodes() / total if total else 0.0,
+            "arestas_restantes": R.number_of_edges()}
+    return R, info
+
+
+def _peso(ponderado: bool):
+    return "peso" if ponderado else None
+
+
+def comunidades_louvain(R: nx.Graph, semente: int, ponderado: bool = True) -> list[frozenset]:
+    """Partição de Louvain (networkx); lista vazia se a rede não tem arestas."""
+    if R.number_of_edges() == 0:
+        return []
+    return [frozenset(c) for c in nx.community.louvain_communities(R, weight=_peso(ponderado), seed=semente)]
+
+
+def modularidade(R: nx.Graph, comunidades, ponderado: bool = True) -> float:
+    """Modularidade Q da partição (Newman); `nan` em rede sem arestas ou sem comunidades."""
+    if R.number_of_edges() == 0 or not comunidades:
+        return float("nan")
+    return nx.community.modularity(R, comunidades, weight=_peso(ponderado))
+
+
+def grafo_grau_preservado(R: nx.Graph, trocas_por_aresta: int, semente: int) -> nx.Graph | None:
+    """Cópia com arestas trocadas (Maslov–Sneppen) preservando o grau de cada nó; None se impossível.
+
+    ``double_edge_swap`` não carrega atributos: o resultado é sem peso.
+    """
+    H = nx.Graph()
+    H.add_nodes_from(R.nodes())
+    H.add_edges_from(R.edges())
+    nswap = trocas_por_aresta * H.number_of_edges()
+    try:
+        nx.double_edge_swap(H, nswap=nswap, max_tries=100 * nswap, seed=semente)
+    except (nx.NetworkXError, nx.NetworkXAlgorithmError):
+        return None
+    return H
+
+
+def nulo_grau_preservado(R: nx.Graph, n: int, trocas_por_aresta: int, semente: int) -> list[float]:
+    """Q (sem peso) do Louvain em ``n`` redes de grau preservado; lista vazia se a troca for impossível."""
+    qs = []
+    for i in range(n):
+        H = grafo_grau_preservado(R, trocas_por_aresta, semente + i)
+        if H is None:
+            return []
+        qs.append(modularidade(H, comunidades_louvain(H, semente + i, ponderado=False), ponderado=False))
+    return qs
+
+
+def z_score(obs: float, nulos: list[float]) -> float:
+    """Quantos desvios-padrão o valor observado fica acima da média do modelo nulo; `nan` com menos de 2
+    redes nulas ou desvio zero."""
+    if len(nulos) < 2:
+        return float("nan")
+    media = sum(nulos) / len(nulos)
+    dp = math.sqrt(sum((q - media) ** 2 for q in nulos) / (len(nulos) - 1))
+    return (obs - media) / dp if dp > 0 else float("nan")
+
+
+def classificar_radicchi(R: nx.Graph, comunidade: frozenset, ponderado: bool = False) -> dict:
+    """Comunidade forte (todo nó com k_int > k_ext) e fraca (soma k_int > soma k_ext), Radicchi et al. (2004)."""
+    forte, k_int, k_ext = True, 0, 0
+    for no in comunidade:
+        i = e = 0
+        for viz, d in R[no].items():
+            w = d.get("peso", 1) if ponderado else 1
+            if viz in comunidade:
+                i += w
+            else:
+                e += w
+        k_int, k_ext = k_int + i, k_ext + e
+        forte = forte and i > e
+    return {"forte": forte, "fraca": k_int > k_ext, "k_int": k_int, "k_ext": k_ext}
+
+
+def _rotulos_comuns(p1: list[frozenset], p2: list[frozenset]) -> tuple[list[int], list[int]]:
+    r1 = {n: i for i, c in enumerate(p1) for n in c}
+    r2 = {n: i for i, c in enumerate(p2) for n in c}
+    comuns = sorted(set(r1) & set(r2), key=str)
+    return [r1[n] for n in comuns], [r2[n] for n in comuns]
+
+
+def ari_entre_particoes(p1: list[frozenset], p2: list[frozenset]) -> float | None:
+    """ARI só sobre os nós presentes nas duas partições; None com menos de 2 nós em comum."""
+    from sklearn.metrics import adjusted_rand_score
+
+    a, b = _rotulos_comuns(p1, p2)
+    return float(adjusted_rand_score(a, b)) if len(a) >= 2 else None
+
+
+def _resumo_aris(aris: list) -> dict:
+    import numpy as np
+
+    validos = [a for a in aris if a is not None]
+    if not validos:
+        return {"ari_mediano": float("nan"), "ari_p05": float("nan"), "ari_min": float("nan"),
+                "n_validos": 0, "n_descartados": len(aris)}
+    return {"ari_mediano": float(np.median(validos)), "ari_p05": float(np.percentile(validos, 5)),
+            "ari_min": float(min(validos)), "n_validos": len(validos), "n_descartados": len(aris) - len(validos)}
+
+
+def estabilidade_sementes(R: nx.Graph, sementes: list[int], ponderado: bool = True) -> dict:
+    """ARI de cada semente contra a partição da primeira."""
+    base = comunidades_louvain(R, sementes[0], ponderado)
+    aris = [ari_entre_particoes(base, comunidades_louvain(R, s, ponderado)) for s in sementes[1:]]
+    r = _resumo_aris(aris)
+    return {"ari_mediano": r["ari_mediano"], "ari_min": r["ari_min"], "n": len(aris)}
+
+
+def reamostrar_posts(df: pd.DataFrame, id_col: str, estrato: str, rng) -> pd.DataFrame:
+    """Bootstrap de posts com reposição dentro de cada estrato; ``_post_bootstrap`` identifica cada sorteio."""
+    partes = []
+    for valor, grupo in df.groupby(estrato, sort=True, dropna=False):
+        ids = sorted(grupo[id_col].unique())
+        sorteio = rng.choice(ids, size=len(ids), replace=True)
+        for k, pid in enumerate(sorteio):
+            x = grupo[grupo[id_col] == pid].copy()
+            x["_post_bootstrap"] = f"{pid}#{k}"
+            partes.append(x)
+    return pd.concat(partes, ignore_index=True)
+
+
+def _particao_sem_persona(df: pd.DataFrame, g_cfg: Mapping, id_col: str, semente: int, ponderado: bool):
+    _, G, _ = montar_rede(df, g_cfg, id_col)
+    R, _ = rede_sem_persona(grafo_nao_dirigido(G))
+    return comunidades_louvain(R, semente, ponderado)
+
+
+def estabilidade_bootstrap(df_rede: pd.DataFrame, g_cfg: Mapping, id_col: str, n: int, semente: int,
+                           estrato: str = "governador", ponderado: bool = True) -> dict:
+    """ARI da partição sem persona em reamostras de posts (estratificadas) contra a partição original."""
+    import numpy as np
+
+    rng = np.random.default_rng(semente)
+    base = _particao_sem_persona(df_rede, g_cfg, id_col, semente, ponderado)
+    aris = [ari_entre_particoes(base, _particao_sem_persona(reamostrar_posts(df_rede, id_col, estrato, rng),
+                                                             g_cfg, id_col, semente, ponderado))
+            for _ in range(n)]
+    r = _resumo_aris(aris)
+    return {k: r[k] for k in ("ari_mediano", "ari_p05", "n_validos", "n_descartados")}
+
+
+def estrutura_alem_da_estrela(z: float, ari_sementes: float, ari_bootstrap: float | None, cfg: Mapping) -> bool:
+    """Estrutura além da estrela: z(Q) > z_minimo e partição estável entre sementes e (se houver posts) no bootstrap."""
+    def ok(valor, minimo):
+        return valor is not None and not math.isnan(valor) and valor >= minimo
+
+    if z is None or math.isnan(z) or z <= cfg["z_minimo"]:
+        return False
+    if not ok(ari_sementes, cfg["ari_sementes_minimo"]):
+        return False
+    return ari_bootstrap is None or ok(ari_bootstrap, cfg["ari_bootstrap_minimo"])
+
+
+def intermediacao_sem_persona(G: nx.DiGraph) -> dict[str, float]:
+    """Intermediação (dirigida, normalizada) na rede sem ``persona:*`` e sem os isolados que sobram."""
+    H = G.copy()
+    H.remove_nodes_from([n for n in G if eh_persona(n)])
+    H.remove_nodes_from(list(nx.isolates(H)))
+    return nx.betweenness_centrality(H) if H.number_of_nodes() else {}
+
+
+def metricas_nos(G: nx.DiGraph) -> pd.DataFrame:
+    """Métricas por nó do notebook 03 (grau, PageRank, intermediação, tendência agente) + intermediação sem persona."""
+    in_p, out_p = dict(G.in_degree(weight="peso")), dict(G.out_degree(weight="peso"))
+    btw, pr = nx.betweenness_centrality(G), nx.pagerank(G, weight="peso")
+    sem = intermediacao_sem_persona(G)
+    nos = list(G.nodes())
+    met = pd.DataFrame({
+        "no": nos,
+        "in_degree": [G.in_degree(n) for n in nos],
+        "out_degree": [G.out_degree(n) for n in nos],
+        "in_ponderado": [in_p[n] for n in nos],
+        "out_ponderado": [out_p[n] for n in nos],
+        "betweenness": [btw[n] for n in nos],
+        "pagerank": [pr[n] for n in nos],
+    })
+    met["grau_ponderado"] = met["in_ponderado"] + met["out_ponderado"]
+    met["tendencia_agente"] = (met["out_ponderado"] / met["grau_ponderado"]).round(3)
+    met["intermediacao_sem_persona"] = [sem.get(n, 0.0) if not eh_persona(n) else float("nan") for n in nos]
+    return met.sort_values(["grau_ponderado", "pagerank"], ascending=False).reset_index(drop=True)
