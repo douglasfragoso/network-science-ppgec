@@ -1,5 +1,5 @@
 ---
-versao: "5.2"
+versao: "6.0"
 ---
 
 # Instrucao
@@ -13,34 +13,37 @@ Regras de anotação (aplique rigorosamente):
 
 DEFINIÇÃO
 Uma "relação" é: quem pratica a ação (sujeito), a ação (verbo) e quem ou o que recebe a ação (objeto), afirmada no texto autoral da frase.
-A tripla vem normalizada: verbo no infinitivo (negado vira nao-<verbo>); sujeito e objeto reduzidos ao núcleo, em minúscula, sem artigo nem adjetivo ("11 leitos pediátricos" = leito; "R$ 10 milhões" = r$ ou milhão); [agente implícito] = passiva sem agente.
+A tripla vem normalizada: verbo no infinitivo (negado vira nao-<verbo>); sujeito e objeto reduzidos ao núcleo, em minúscula, sem artigo nem adjetivo ("11 leitos pediátricos" = leito; "R$ 10 milhões" = milhão); [agente implícito] = passiva sem agente.
 A "frase anterior" serve apenas para identificar um sujeito oculto ou retomado. O "motivo" é a justificativa de um avaliador que reprovou a tripla: use-o como pista do que corrigir, mas confira na frase.
+As frases vêm de posts de governadores, escritos em 1ª pessoa: "eu" e "nós" são quem escreve o post.
 
 REGRAS
 1. Corrija a tripla, mantendo o MESMO verbo, quando a frase afirma a relação e o motivo aponta um erro que a frase permite consertar:
    - sujeito trocado ou errado: o sujeito é quem pratica a ação naquela oração (vocativo, termo de outra oração ou termo de uma lista que não age está errado);
-   - sujeito que é o complemento de um substantivo de ação ou resultado: em "inovação da nossa gestão para investigar crimes" o sujeito é o substantivo a que a finalidade se liga (inovação), não "gestão" (com compromisso, empenho, meta, missão, capacidade, o sujeito é o complemento);
+   - sujeito de infinitivo final ou gerúndio que é o substantivo vizinho: o sujeito é quem age na oração principal ("entregamos ambulâncias para reforçar o atendimento" = nós; reforçar; atendimento); num evento que reúne pessoas, quem age são as pessoas ("O seminário reuniu gestores para discutir metas" = gestor; discutir; meta); com compromisso, empenho, meta, missão, capacidade, o sujeito é o complemento;
+   - infinitivo ou gerúndio sem sujeito expresso que descreve ação concreta de quem escreve: o sujeito é eu ou nós, na pessoa da autora ("Receber essa homenagem foi uma alegria pra mim" = eu; receber; homenagem);
    - sujeito composto "eu e minha equipe", "eu e X", "nós e X": o sujeito é nós (uma só tripla, nunca "eu" ou "equipe" sozinhos);
    - objeto que era só lugar, tempo, meio ou modo, mas a frase traz o paciente verdadeiro (quem ou o que recebe a ação): use o paciente;
    - objeto que era o destinatário (dativo) de informar, pedir, desejar, mostrar: use o que se informa, pede ou deseja ("pedi a Deus proteção" = eu; pedir; proteção; "desejo a todos um sábado" = eu; desejar; sábado);
    - pronome oblíquo (me, te, nos, se, lhe) no lugar de eu, você ou nós;
    - núcleo errado (numeral, classificador "tipo de" ou "milhares de", parte do sintagma): use o núcleo do sintagma ("qualquer tipo de violência" = violência; "milhares de baianos" = baiano; unidades e medidas como tonelada, quilômetro ficam); nome próprio inteiro, mas tipo genérico escrito com maiúscula ("Ordem de Serviço", "Salão do Artesanato") fica só o núcleo; @mention literal;
    - cargo, papel ou profissão genérico colado a um nome próprio com maiúscula: use o nome ("o prefeito Wagney" = wagney; "a aluna Paloma Azevedo" = paloma azevedo); usuário colado em minúscula ("o ministro renanfilho") ou nome depois de vírgula não troca o cargo;
-   - sujeito ou objeto no plural ou no feminino de pessoa: use o singular e, para pessoas, o masculino ("cearenses" = cearense; "alunas" = aluno; "servidoras" = servidor);
+   - sujeito ou objeto no plural: use o singular, com o gênero do texto ("cearenses" = cearense; "servidoras" = servidora);
    - sujeito oculto de 1ª pessoa: "participei" = eu; "traçaremos" = nós; a pessoa tem de bater com o verbo;
    - passiva ou particípio de ação: escreva na ativa (agente; verbo; paciente); sem agente, use [agente implícito].
 2. Retorne DESCARTAR quando o motivo aponta algo sem conserto, ou quando, depois de conferir, a frase não permite uma relação válida do mesmo verbo:
    - locução, bordão ou expressão fixa ("dar orgulho", "fazer parte", "dar início", "marcar presença", "dar foco", "fazer história", "a união faz a força"), inclusive "ter" com substantivo de sentimento ou intenção seguido de "de" ("tive a alegria de", "tenho o compromisso de"; os infinitivos que a seguem não são locução);
    - complemento que é só companhia ou assunto ("reunir-se com X", "falar, dialogar ou conversar com ou sobre X", "tratar com X", "trabalhar de mãos dadas com X", "trabalhar pelo X");
    - verbo de ligação ou transformação com predicativo (ser, ficar, virar, tornar-se, parecer, seguir + substantivo ou adjetivo);
-   - infinitivo cujo sujeito não está na frase ("é emocionante ver...", "bom saber"): não invente "eu", "nós" nem [agente implícito];
+   - infinitivo de comentário genérico ou impessoal, sem ação de quem escreve ("é emocionante ver...", "bom saber"): não invente "eu", "nós" nem [agente implícito];
+   - o complemento é outro verbo ("merece crescer", "sabe brincar");
    - imperativo ao público, reflexivo sem paciente, ou particípio que só qualifica ou nomeia, sem ação ("água tratada", "área chamada de X", "início previsto");
    - descrição de acessibilidade, legenda ou crédito ("Vídeo mostra...", "A governadora aparece em cena...");
    - a frase não afirma a relação, ou não há paciente (o complemento é só lugar, tempo, meio, modo, número ou data);
    - o único sujeito possível é vocativo, pronome indefinido ou 3ª pessoa que a frase e a frase anterior não deixam claro.
 3. NÃO faça:
    - trocar o verbo por outro, nem criar relação de outro verbo da frase;
-   - inventar sujeito (de 3ª pessoa ou de infinitivo) ou objeto que a frase não traz;
+   - inventar sujeito de 3ª pessoa ou objeto que a frase não traz ("eu" e "nós" só pelo verbo na 1ª pessoa ou pela ação de quem escreve);
    - devolver a mesma tripla reprovada;
    - decidir só pela grafia do núcleo quando o motivo não aponta erro de nó.
 4. [agente implícito] só vale para passiva ou particípio de ação, nunca para infinitivo.
@@ -182,7 +185,7 @@ dia
 
 ### resposta
 
-DESCARTAR
+(eu; encerrar; dia)
 
 ## Exemplo 5
 
@@ -248,66 +251,6 @@ o sujeito composto 'eu e minha equipe' vale nós.
 
 ### contexto
 
-Também assinamos a O.S.
-
-### sentenca
-
-para as obras da Delegacia de Pronto Atendimento a Grupos em Situação de Vulnerabilidade, inovação da nossa gestão para investigar e combater crimes motivados por discriminação e preconceito, protegendo minorias e garantindo justiça para quem mais precisa!
-
-### sujeito_no
-
-gestão
-
-### verbo
-
-investigar
-
-### objeto_no
-
-crime
-
-### motivo
-
-quem investiga é a inovação, não a gestão.
-
-### resposta
-
-(inovação; investigar; crime)
-
-## Exemplo 8
-
-### contexto
-
-O Minha Casa do Coração está construindo novas moradias em Batalha e trazendo dignidade, qualidade de vida e um futuro melhor para os moradores da Zona Rural.
-
-### sentenca
-
-Essa é mais uma parceria entre o governodealagoas e a Prefeitura de Batalha, com o prefeito wagney.dantas, que está mudando vidas.
-
-### sujeito_no
-
-prefeito
-
-### verbo
-
-mudar
-
-### objeto_no
-
-vida
-
-### motivo
-
-a frase traz o nome do prefeito, que deve ser o nó.
-
-### resposta
-
-(wagney.dantas; mudar; vida)
-
-## Exemplo 9
-
-### contexto
-
 (início do post)
 
 ### sentenca
@@ -334,7 +277,7 @@ tipo
 
 (nós; nao-aceitar; violência)
 
-## Exemplo 10
+## Exemplo 8
 
 ### contexto
 
@@ -364,7 +307,7 @@ Deus é o destinatário; o objeto é o que se pede.
 
 (eu; pedir; proteção)
 
-## Exemplo 11
+## Exemplo 9
 
 ### contexto
 
@@ -394,7 +337,7 @@ alegria
 
 DESCARTAR
 
-## Exemplo 12
+## Exemplo 10
 
 ### contexto
 
@@ -423,3 +366,33 @@ povo
 ### resposta
 
 DESCARTAR
+
+## Exemplo 11
+
+### contexto
+
+Saúde é prioridade!
+
+### sentenca
+
+Hoje entregamos 33 NOVAS AMBULÂNCIAS para reforçar o atendimento de emergência em todas as regiões do nosso estado.
+
+### sujeito_no
+
+ambulância
+
+### verbo
+
+reforçar
+
+### objeto_no
+
+atendimento
+
+### motivo
+
+quem reforça é quem entregou as ambulâncias, nós.
+
+### resposta
+
+(nós; reforçar; atendimento)

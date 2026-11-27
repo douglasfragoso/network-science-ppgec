@@ -166,7 +166,8 @@ def recapturar_llm(chat, fila: pd.DataFrame, bloco: dict, nlp, modelo: str, max_
     inicio = perf_counter()
     respostas = _responder(chat, [lc.mensagens_do_bloco(bloco, lc.preencher(bloco["entrada"], {
         "contexto": s.texto_anterior or "(início do post)", "sentenca": s.texto,
-        "verbos": ", ".join(s.formas_alvo), "ja_extraidas": lc.texto_triplas(s.triplas_svo)})) for s in itens],
+        "verbos": ", ".join(s.formas_alvo), "ja_extraidas": lc.texto_triplas(s.triplas_svo),
+        "reprovadas": getattr(s, "reprovadas", "NENHUMA") or "NENHUMA"})) for s in itens],
         max_novos)
     ms = (perf_counter() - inicio) * 1000 / max(len(itens), 1)     # media por sentenca
     for s, resp in zip(itens, respostas):
