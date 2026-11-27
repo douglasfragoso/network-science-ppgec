@@ -1052,3 +1052,8 @@ def test_plural_irregular_em_oes_e_aes_vira_singular_no_no(nlp, frase, objeto):
 def test_plural_que_o_modelo_ja_lematiza_nao_muda(nlp):
     triplas = su.extrair_svos_pt("Inauguramos várias ações importantes.", nlp)
     assert triplas and triplas[0]["objeto_no"] == "ação"
+
+
+def test_locucoes_fazer_anuncio_e_entrega():
+    import svo_utils as su
+    assert su.locucao_verbal("fazer", "anúncio") and su.locucao_verbal("nao-fazer", "entrega")

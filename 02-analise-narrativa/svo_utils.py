@@ -302,7 +302,7 @@ LOCUCOES_VERBAIS = frozenset({
     ("fazer", "parte"), ("dar", "ré"), ("ter", "pressa"), ("dar", "passo"),
     ("fazer", "diferença"), ("fazer", "questão"), ("dar", "início"), ("dar", "seguimento"),
     ("ter", "certeza"), ("ter", "dúvida"), ("ter", "honra"), ("ter", "orgulho"),
-    ("tomar", "decisão"), ("tomar", "conta"),
+    ("tomar", "decisão"), ("tomar", "conta"), ("fazer", "anúncio"), ("fazer", "entrega"),
 })
 
 

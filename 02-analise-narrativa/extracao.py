@@ -348,14 +348,43 @@ def _ajustar_no(no: str, nlp, no_longo: bool = False) -> str:
     n = no.strip()
     if n in PRONOMES_AJUSTE:                                     # A1
         return PRONOMES_AJUSTE[n]
-    if re.fullmatch(r"r\$\s*[\d.,]+", n):                       # A5
-        return "r$"
     if no_longo and (":" in n or len(n.split()) > PALAVRAS_NO_LONGO):   # A4 (extracao_llm.ajuste_no_longo)
         n = n.split(":")[0].strip()
         if len(n.split()) > PALAVRAS_NO_LONGO or n == no.strip():
             primeiro = n.split()[0]
             n = nlp(primeiro)[0].lemma_.lower() if nlp is not None else primeiro
     return n
+
+
+VALOR_RE = re.compile(r"r\$\s*[\d.,]+\s*(milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil)?\b", re.IGNORECASE)
+ESCALA = {"mil": "mil", "milhão": "milhão", "milhões": "milhão", "milhao": "milhão", "milhoes": "milhão",
+          "bilhão": "bilhão", "bilhões": "bilhão", "bilhao": "bilhão", "bilhoes": "bilhão"}
+
+
+def _no_do_valor(no: str, sintagma: str = "", sentenca: str = "") -> str:
+    """A5: no de valor em reais ('r$' ou 'r$39,5') vira a escala ('R$ 10 milhões' -> milhão), procurada no
+    sintagma e, sem ele, na sentenca se ela tem um valor so; sem escala, fica 'r$'."""
+    n = no.strip().lower()
+    if not (n == "r$" or re.fullmatch(r"r\$\s*[\d.,]+", n)):
+        return no
+    for texto in (sintagma, sentenca):
+        valores = VALOR_RE.findall(str(texto or ""))
+        if len(valores) == 1:
+            return ESCALA.get(valores[0].lower(), "r$")
+        if valores:
+            return "r$"                                   # dois valores: nao adivinha qual
+    return "r$"
+
+
+def _objeto_e_verbo(objeto_no: str, sentenca: str, nlp, _docs={}) -> bool:
+    """A8: o objeto e um verbo da sentenca ('Pernambuco merece crescer' -> crescer)? Substantivo terminado em
+    -ar/-er/-ir ('lugar', 'jantar') so cai se o parser o marcou como verbo nesta sentenca."""
+    if nlp is None or not sentenca or " " in str(objeto_no).strip():
+        return False
+    if sentenca not in _docs:
+        _docs[sentenca] = nlp(sentenca)
+    o = str(objeto_no).strip().lower()
+    return any(tok.pos_ == "VERB" and o in (tok.lower_, tok.lemma_.lower()) for tok in _docs[sentenca])
 
 
 def _gente_pronome(no: str, sintagma: str, sentenca: str) -> bool:
@@ -372,31 +401,37 @@ def _gente_pronome(no: str, sintagma: str, sentenca: str) -> bool:
 
 
 def ajustar_captura(triplas: pd.DataFrame, nlp=None, no_longo: bool = False) -> tuple[pd.DataFrame, pd.Series]:
-    """Aplica as regras de ajuste A1-A7 e devolve (triplas ajustadas, mascara das que ficam).
+    """Aplica as regras de ajuste A1-A8 e devolve (triplas ajustadas, mascara das que ficam).
 
     A4 (``no_longo``) e opcional na funcao e ligada no fluxo (``extracao_llm.ajuste_no_longo``): no de
     "tipo + nome proprio" vira o nucleo.
 
     A1 pronome oblíquo/tônico -> eu/você/nós; A2 descarta autolaço (sujeito = objeto); A3 particípio
-    como verbo -> infinitivo; A4 nó com mais de 4 palavras ou ':' -> núcleo; A5 'r$39,5' -> 'r$';
-    A6 descarta 'se' como sujeito ou objeto; A7 'gente' do pronome "a gente" -> 'nós' (o sintagma vem de
-    ``sujeito``/``objeto`` no extrator ou ``sujeito_llm``/``objeto_llm`` na recaptura; sem ele, da ``sentenca``).
+    como verbo -> infinitivo; A4 nó com mais de 4 palavras ou ':' -> núcleo; A5 valor em reais -> a escala
+    ('R$ 10 milhões' -> 'milhão'; sem escala, 'r$'); A6 descarta 'se' como sujeito ou objeto; A7 'gente' do
+    pronome "a gente" -> 'nós'; A8 descarta objeto que é verbo na sentença ('merece crescer'). O sintagma (A5,
+    A7) vem de ``sujeito``/``objeto`` no extrator ou ``sujeito_llm``/``objeto_llm`` na recaptura; sem ele, da
+    ``sentenca``.
     """
     if triplas.empty:
         return triplas.copy(), pd.Series(dtype=bool)
     t = triplas.copy()
     vazio = pd.Series("", index=t.index)
     sentenca = t["sentenca"] if "sentenca" in t else vazio
+    sintagmas = {}
     for lado in ("sujeito", "objeto"):
         llm = t[f"{lado}_llm"].fillna("") if f"{lado}_llm" in t else vazio
         sintagma = t[lado].fillna("").where(t[lado].fillna("").astype(str).str.strip() != "", llm) if lado in t else llm
+        sintagmas[lado] = sintagma
         a7 = [_gente_pronome(n, s, f) for n, s, f in zip(t[f"{lado}_no"], sintagma, sentenca)]
         t.loc[a7, f"{lado}_no"] = "nós"
     vocab = nlp.vocab if nlp is not None else None
     t["sujeito_no"] = [s if s == "[agente implícito]" else _ajustar_no(s, nlp, no_longo) for s in t["sujeito_no"]]
-    t["objeto_no"] = [_ajustar_no(o, nlp, no_longo) for o in t["objeto_no"]]
+    t["objeto_no"] = [_no_do_valor(_ajustar_no(o, nlp, no_longo), s, f)
+                      for o, s, f in zip(t["objeto_no"], sintagmas["objeto"], sentenca)]
     t["verbo"] = [_infinitivo_do_participio(v, vocab) for v in t["verbo"]]
-    fica = (t["sujeito_no"] != t["objeto_no"]) & ~t["sujeito_no"].eq("se") & ~t["objeto_no"].eq("se")
+    a8 = pd.Series([_objeto_e_verbo(o, f, nlp) for o, f in zip(t["objeto_no"], sentenca)], index=t.index)
+    fica = (t["sujeito_no"] != t["objeto_no"]) & ~t["sujeito_no"].eq("se") & ~t["objeto_no"].eq("se") & ~a8
     return t, fica
 
 

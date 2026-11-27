@@ -276,3 +276,31 @@ def test_triplas_para_rede_tem_o_formato_do_notebook_01_e_a_persona():
     assert r.loc[0, "verbo_negado"] == "nao-assinar" and bool(r.loc[0, "negacao"]) and bool(r.loc[0, "sujeito_oculto"])
     assert r.loc[1, "sujeito"] == "O governo" and bool(r.loc[1, "no_temporal_objeto"]) and not r.loc[1, "sujeito_oculto"]
     assert r["governador"].tolist() == ["Raquel Lyra"] * 2
+
+def _df(linhas):
+    return pd.DataFrame([{"sujeito_no": s, "verbo": v, "objeto_no": o, "sentenca": f} for s, v, o, f in linhas])
+
+
+def test_a8_descarta_objeto_que_e_infinitivo(nlp):
+    t = _df([("pernambuco", "merecer", "crescer", "Pernambuco merece crescer e continuar avançando."),
+             ("pernambuco", "merecer", "continuar", "Pernambuco merece crescer e continuar avançando."),
+             ("nós", "ver", "lugar", "Nós vimos o lugar."),
+             ("nós", "oferecer", "jantar", "Oferecemos um jantar aos voluntários.")])
+    _, fica = rc.ajustar_captura(t, nlp)
+    assert fica.tolist() == [False, False, True, True]
+
+
+def test_a5_valor_vira_a_escala(nlp):
+    t = _df([("nós", "investir", "r$", "Investimos R$ 10 milhões na obra."),
+             ("estado", "receber", "r$", "O estado recebeu R$ 1,2 bilhão."),
+             ("nós", "pagar", "r$", "Pagamos R$ 39,5 por item."),
+             ("nós", "pagar", "r$", "Pagamos R$ 10 mil hoje e R$ 2 milhões amanhã.")])
+    aj, _ = rc.ajustar_captura(t, nlp)
+    assert aj["objeto_no"].tolist() == ["milhão", "bilhão", "r$", "r$"]   # dois valores: nao adivinha
+
+
+def test_a5_usa_o_sintagma_do_llm_antes_da_sentenca(nlp):
+    t = _df([("proprietário", "receber", "r$", "Cada um recebe R$ 2 mil e paga R$ 1 milhão.")])
+    t["objeto_llm"] = ["R$ 2 mil"]
+    aj, _ = rc.ajustar_captura(t, nlp)
+    assert aj.loc[0, "objeto_no"] == "mil"
