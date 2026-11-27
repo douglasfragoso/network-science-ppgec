@@ -96,7 +96,7 @@ extracao_llm:
   notebook_avaliacao:                # notebooks/04_avaliacao.ipynb, secao da extracao LLM nos gabaritos
     conjunto: amostra_rede
     triplas: null                    # null = ultima avaliacao do SVO (notebook 04)
-    cache_inicial: data/output/raquellyra_50_20261108_173330_llm_20261108/cache_ollama.jsonl   # respostas ja obtidas nesta amostra
+    cache_inicial: data/output/raquellyra_50_20261126_232259_llm_20261126_233110/cache_ollama.jsonl   # respostas ja obtidas nesta amostra
     permitir_chamadas: false         # false: chaves invalidas no subprocesso -> so o cache, sem gastar cota
   # Posts excluidos da medida: os usados como exemplo nos prompts e os que ficam fora por outro motivo.
   posts_fora_da_medida: ["17864000403451949", "17963385602713214", "17954058818367234", "17966236115300287", "17998248853988317", "18035600114185410"]
