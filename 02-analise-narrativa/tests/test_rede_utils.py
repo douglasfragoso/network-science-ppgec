@@ -139,17 +139,22 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     grau = {"persona:raquellyra": 3, "escola": 3, "governo": 1, "hospital": 1}
 
     destino = tmp_path / "rede_interativa.html"
-    net = ru.rede_interativa(G, MG, tend, grau, destino)
+    dados = ru.rede_interativa(G, MG, tend, grau, destino)
 
     assert destino.exists()
-    assert len(net.nodes) == 4 and len(net.edges) == 2
-    aresta = next(e for e in net.edges if e["to"] == "escola")
-    assert aresta["label"] == "entregar - reformar"
-    assert "peso: 3" in aresta["title"] and "111, 222" in aresta["title"]
+    assert len(dados["nodes"]) == 4 and len(dados["edges"]) == 2
+    aresta = next(e for e in dados["edges"] if e["to"] == "escola")
+    assert aresta["verbos"] == [["entregar", 2], ["reformar", 1]]
+    assert aresta["peso"] == 3 and aresta["posts"] == ["111", "222"]
+    persona = next(n for n in dados["nodes"] if n["id"] == "persona:raquellyra")
+    assert persona["saida"] == 3 and persona["entrada"] == 0
+    assert dados["meta"] | {"rodada": None} == {"rodada": None, "seed": 42, "nos": 4, "pares": 2,
+                                                "triplas": 4, "posts": 3}
     html = destino.read_text(encoding="utf-8")
-    assert "entregar - reformar" in html and "persona:raquellyra" in html
-    # o vis.js vai embutido (abre sem internet); o Bootstrap do template só estiliza menus que não usamos
-    assert "new vis.Network" in html and "cdnjs.cloudflare.com/ajax/libs/vis-network" not in html
+    assert "reformar" in html and "persona:raquellyra" in html
+    # o vis-network vai embutido: abre sem internet
+    assert "new vis.Network" in html and "vis.DataSet" in html and "/*__" not in html
+    assert "cdnjs.cloudflare.com" not in html and "unpkg.com" not in html
 
 
 def _triplas_de_mao():

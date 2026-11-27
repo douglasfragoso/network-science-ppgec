@@ -161,46 +161,58 @@ def rotulo_verbos(contagem: Mapping[str, int]) -> str:
     return " - ".join(v for v, _ in sorted(contagem.items(), key=lambda item: (-item[1], item[0])))
 
 
-def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
-                    seed: int = 42):
-    """Grava a rede como HTML interativo (PyVis): zoom, arrastar nós e, ao passar o mouse, os verbos,
-    o peso e os posts de origem de cada aresta. `G` = DiGraph agregado (peso, rotulo); `MG` =
-    MultiDiGraph com uma aresta por tripla (post_id). Tamanho do nó pela raiz do grau ponderado e cor
-    pela tendência agente (coolwarm, a mesma escala das figuras). O JavaScript vai embutido no
-    arquivo, que abre no navegador sem internet."""
-    from matplotlib import colormaps
-    from matplotlib.colors import to_hex
-    from pyvis.network import Network
+_TEMPLATE_REDE = Path(__file__).parent / "templates" / "rede_interativa.html"
 
-    posts = defaultdict(set)
+
+def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float],
+                          rodada: str = "", seed: int = 42) -> dict:
+    """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
+    como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso e os posts
+    de origem tirados de `MG` (uma aresta por tripla)."""
+    verbos, posts = defaultdict(lambda: defaultdict(int)), defaultdict(set)
+    passiva, negacao = defaultdict(int), defaultdict(int)
+    saida, entrada = defaultdict(int), defaultdict(int)
     for u, v, d in MG.edges(data=True):
+        verbos[(u, v)][d["verbo"]] += 1
         posts[(u, v)].add(str(d["post_id"]))
-    raiz = {n: math.sqrt(grau[n]) for n in G.nodes()}
-    r_min, r_max = min(raiz.values()), max(raiz.values())
-    p_max = max(d["peso"] for _, _, d in G.edges(data=True))
-    cmap = colormaps["coolwarm"]
+        passiva[(u, v)] += bool(d.get("voz_passiva", False))
+        negacao[(u, v)] += bool(d.get("negacao", False))
+        saida[u] += 1
+        entrada[v] += 1
+    nos = [{"id": str(n), "grau": float(grau[n]), "tend": float(tendencia[n]),
+            "saida": saida[n], "entrada": entrada[n]} for n in G.nodes()]
+    arestas = []
+    for i, (u, v, d) in enumerate(G.edges(data=True)):
+        contagem = sorted(verbos[(u, v)].items(), key=lambda item: (-item[1], item[0]))
+        arestas.append({"id": f"a{i}", "from": str(u), "to": str(v), "peso": int(d["peso"]),
+                        "verbos": [[k, c] for k, c in contagem], "posts": sorted(posts[(u, v)]),
+                        "passiva": passiva[(u, v)], "negacao": negacao[(u, v)]})
+    meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
+            "triplas": MG.number_of_edges(),
+            "posts": len({str(d["post_id"]) for _, _, d in MG.edges(data=True)})}
+    return {"meta": meta, "nodes": nos, "edges": arestas}
 
-    net = Network(height="900px", width="100%", directed=True, cdn_resources="in_line")
-    for n in G.nodes():
-        tamanho = 25 if r_max == r_min else 10 + 40 * (raiz[n] - r_min) / (r_max - r_min)
-        net.add_node(n, label=n, size=tamanho, color=to_hex(cmap(float(tendencia[n]))),
-                     title=f"{n}\ngrau ponderado: {grau[n]:g}\ntendência agente: {tendencia[n]:.2f}")
-    for u, v, d in G.edges(data=True):
-        net.add_edge(u, v, label=d["rotulo"], width=1 + 4 * d["peso"] / p_max,
-                     title=f"{u} → {v}\nverbos: {d['rotulo']}\npeso: {d['peso']}\n"
-                           f"posts: {', '.join(sorted(posts[(u, v)]))}")
-    net.set_options(json.dumps({
-        "layout": {"randomSeed": seed},
-        "nodes": {"font": {"size": 14}},
-        "edges": {"arrows": {"to": {"enabled": True, "scaleFactor": 0.5}}, "color": {"color": "#999999"},
-                  "font": {"size": 10, "align": "middle"}, "smooth": {"type": "continuous"}},
-        "physics": {"barnesHut": {"gravitationalConstant": -8000, "springLength": 220},
-                    "stabilization": {"iterations": 300}},
-        "interaction": {"hover": True, "navigationButtons": True},
-    }))
-    # write_html do PyVis grava na codificação padrão do sistema (cp1252 no Windows) e quebra com acentos
-    Path(destino).write_text(net.generate_html(notebook=False), encoding="utf-8")
-    return net
+
+def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
+                    seed: int = 42) -> dict:
+    """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca e, ao clicar num nó
+    ou numa aresta, as relações, os verbos, o peso e os posts de origem. `G` = DiGraph agregado (peso);
+    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id). Tamanho do nó pela raiz do grau
+    ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
+    embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
+    rede, cai na fonte do sistema. Devolve os dados gravados na página."""
+    import pyvis
+
+    destino = Path(destino)
+    dados = dados_rede_interativa(G, MG, tendencia, grau, rodada=destino.parent.name, seed=seed)
+    vis_js = (Path(pyvis.__file__).parent / "lib" / "vis-9.1.2" / "vis-network.min.js").read_text(encoding="utf-8")
+    dados_js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
+    html = (_TEMPLATE_REDE.read_text(encoding="utf-8")
+            .replace("__TITULO__", destino.parent.name)
+            .replace("/*__VIS__*/", vis_js.replace("</script", "<\\/script"))
+            .replace("/*__DADOS__*/", dados_js))
+    destino.write_text(html, encoding="utf-8")
+    return dados
 
 
 def eh_persona(no) -> bool:

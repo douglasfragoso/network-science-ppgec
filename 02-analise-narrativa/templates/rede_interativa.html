@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede narrativa · __TITULO__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #000000; --surface: #0a0a0b; --raise: #121316; --border: #1f2125; --line: #15171a;
+  --ink: #f5f5f5; --muted: #8b919a; --faint: #7c838d; --control: #4b5058;
+  --accent: #f5f5f5; --accent-soft: rgba(245,245,245,.07);
+  --reseau: rgba(214,222,232,.13);
+  --edge: rgba(214,222,232,.24); --edge-focus: rgba(245,245,245,.7); --edge-dim: rgba(214,222,232,.05); --node-dim: rgba(214,222,232,.12);
+  --chip: #000000; --verbo: #c3c8cf;   /* verbo em cinza claro: o nome do nó fica em branco */
+  /* tendência agente: a escala coolwarm das figuras (azul = só recebe ações, cinza = meio, vermelho = só pratica) */
+  --t0: #3b4cc0; --t1: #8db0fe; --t2: #dddddd; --t3: #f49a7b; --t4: #b40426;
+  --sans: Geist, "Segoe UI", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
+  --ease: cubic-bezier(.16,1,.3,1);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --ground: #eef1f5; --surface: #e5e9ef; --raise: #f9fbfd; --border: #c5ccd6; --line: #d9dfe7;
+  --ink: #0b1220; --muted: #465163; --faint: #536073; --control: #97a1af;
+  --accent: #0b1220; --accent-soft: rgba(11,18,32,.07);
+  --reseau: rgba(11,18,32,.12);
+  --edge: rgba(11,18,32,.24); --edge-focus: rgba(11,18,32,.7); --edge-dim: rgba(11,18,32,.06); --node-dim: rgba(11,18,32,.10);
+  --chip: #eef1f5; --verbo: #39445a;
+  --t2: #c4c8cf;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--ground); color: var(--ink); font: 400 15px/1.6 var(--sans);
+  font-variant-numeric: tabular-nums; display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+}
+::selection { background: var(--accent); color: var(--ground); }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+* { scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--control); }
+::-webkit-scrollbar-track { background: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* --- Cabeçalho --- */
+header {
+  display: flex; align-items: center; gap: 28px; padding: 0 32px; min-height: 64px;
+  border-bottom: 1px solid var(--border);
+}
+.titulo { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; flex: 0 1 auto; }
+.titulo h1 { margin: 0; font-size: 1rem; font-weight: 500; letter-spacing: -.005em; }
+.titulo span { font: 400 12px/1.4 var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.numeros { display: flex; margin-left: auto; border-left: 1px solid var(--border); }
+.numeros div { padding: 8px 18px 7px; border-right: 1px solid var(--border); }
+.numeros dt { font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.numeros dd { margin: 0; font-size: 1.25rem; font-weight: 300; letter-spacing: -.02em; line-height: 1.2; }
+.tema { font: 500 .75rem var(--mono); color: var(--muted); padding: 8px 0; transition: color .15s ease-out; white-space: nowrap; }
+.tema:hover { color: var(--ink); }
+
+/* --- Corpo --- */
+main { display: grid; grid-template-columns: minmax(0,1fr) 400px; min-height: 0; }
+.chapa {
+  position: relative; min-height: 0; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, var(--raise) 0%, var(--ground) 70%);
+}
+.chapa::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--reseau);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M48 43v10M43 48h10' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 96px 96px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M48 43v10M43 48h10' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 96px 96px;
+}
+#rede { position: absolute; inset: 0; opacity: 0; transition: opacity .6s var(--ease); }
+#rede.pronta { opacity: 1; }
+.barra {
+  position: absolute; top: 16px; right: 16px; display: flex; border: 1px solid var(--border);
+  background: var(--ground); z-index: 2;
+}
+.barra > * { padding: 5px 11px; border-right: 1px solid var(--border); font: 500 .76rem var(--mono); color: var(--muted); }
+.barra > *:last-child { border-right: 0; }
+.barra button { transition: color .15s ease-out; }
+.barra button:hover:not(:disabled) { color: var(--accent); }
+.barra button:disabled { color: var(--control); cursor: default; }
+.barra output { min-width: 5.2ch; text-align: right; color: var(--ink); }
+.legenda-chapa {
+  position: absolute; left: 32px; bottom: 18px; right: 32px; z-index: 2; pointer-events: none;
+  font: 400 12px/1.55 var(--mono); color: var(--faint);
+}
+.carregando {
+  position: absolute; inset: 0; display: grid; place-items: center; z-index: 1;
+  font: 400 12px var(--mono); color: var(--faint); transition: opacity .3s ease-out;
+}
+.carregando.fim { opacity: 0; pointer-events: none; }
+.carregando[hidden] { display: none; }
+
+/* --- Painel lateral --- */
+aside { border-left: 1px solid var(--border); overflow-y: auto; min-height: 0; }
+section { padding: 22px 28px 24px; border-bottom: 1px solid var(--border); }
+section:last-child { border-bottom: 0; }
+h2 { margin: 0 0 12px; font: 500 .76rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.regua { position: relative; height: 8px; margin: 4px 0 6px;
+  background: linear-gradient(90deg, var(--t0), var(--t1) 25%, var(--t2) 50%, var(--t3) 75%, var(--t4)); }
+.regua-rotulos { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+.codigo { margin: 14px 0 0; padding: 0; list-style: none; font-size: .84rem; color: var(--muted); }
+.codigo li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.codigo svg { flex: none; }
+
+.busca input {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink); font: inherit; font-size: .9rem; border-radius: 0; outline: none;
+  transition: border-color .15s ease-out;
+}
+.busca input::placeholder { color: var(--faint); }
+.busca input:focus { border-color: var(--accent); }
+
+#detalhe { min-height: 132px; }
+#detalhe.entra > * { animation: entra .32s var(--ease) both; }
+
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+.vazio { color: var(--muted); font-size: .88rem; margin: 0; max-width: 34ch; }
+.nome { margin: 0; font-size: 1.1rem; font-weight: 500; letter-spacing: -.01em; line-height: 1.3; overflow-wrap: anywhere; }
+.nome .seta { color: var(--faint); font-weight: 400; padding: 0 .25em; }
+.meta { font: 400 12px/1.55 var(--mono); color: var(--faint); margin: 2px 0 14px; }
+.celulas { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); border-left: 1px solid var(--border); margin-bottom: 16px; }
+.celulas div { padding: 8px 12px 7px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.celulas dt { font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.celulas dd { margin: 0; font-size: 1.15rem; font-weight: 300; letter-spacing: -.02em; }
+.ponto-regua { position: relative; height: 18px; margin: 0 0 18px; }
+.ponto-regua::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: var(--border); }
+.ponto-regua i { position: absolute; top: 4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ground); }
+.ponto-regua b { position: absolute; left: 50%; top: 4px; width: 1px; height: 9px; background: var(--control); }
+h3 { margin: 18px 0 6px; font: 500 .76rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li { border-top: 1px solid var(--line); }
+.lista li:first-child { border-top: 0; }
+.lista button {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; width: 100%; text-align: left;
+  padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); transition: background-color .15s ease-out;
+}
+.lista button:hover { background: var(--surface); }
+.lista .alvo { font-size: .88rem; overflow-wrap: anywhere; }
+.lista .peso { font-size: .84rem; color: var(--muted); text-align: right; }
+.lista .verbos { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); line-height: 1.45; }
+.verbo-linha { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.verbo-linha:first-of-type { border-top: 0; }
+.verbo-linha span:last-child { color: var(--muted); }
+.posts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.posts li { font: 400 .74rem var(--mono); color: var(--muted); border: 1px solid var(--border); padding: 0 5px; }
+.marcas { font-size: .84rem; color: var(--muted); margin: 12px 0 0; }
+
+.catalogo-cab, .catalogo button {
+  display: grid; grid-template-columns: minmax(0,1fr) 52px 64px; gap: 12px; align-items: center;
+}
+.catalogo-cab { font: 500 .7rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  padding: 0 0 6px; border-bottom: 1px solid var(--border); }
+.catalogo-cab span:nth-child(2) { text-align: right; }
+.catalogo { list-style: none; margin: 0; padding: 0; }
+.catalogo li { border-bottom: 1px solid var(--line); }
+.catalogo button { width: 100%; text-align: left; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px);
+  font-size: .86rem; transition: background-color .15s ease-out, color .15s ease-out; }
+.catalogo button:hover { background: var(--surface); }
+.catalogo button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+.catalogo .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalogo .g { text-align: right; color: var(--muted); }
+.mini { position: relative; height: 9px; }
+.mini::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--border); }
+.mini i { position: absolute; top: 1px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; }
+.sem-resultado { font-size: .86rem; color: var(--muted); padding: 10px 0 0; }
+
+/* tooltip do vis.js */
+div.vis-tooltip {
+  position: absolute; visibility: hidden; padding: 6px 10px; white-space: pre-line; max-width: 320px;
+  font: 400 12px/1.5 var(--mono) !important; color: var(--ink) !important; background: var(--ground) !important;
+  border: 1px solid var(--border) !important; border-radius: 0 !important; box-shadow: none !important; z-index: 5;
+}
+
+@media (max-width: 1000px) {
+  body { overflow: auto; grid-template-rows: auto auto; }
+  header { flex-wrap: wrap; padding: 12px 16px; gap: 12px 20px; }
+  .numeros { margin-left: 0; order: 3; width: 100%; border-top: 1px solid var(--border); }
+  .numeros div { flex: 1; padding: 6px 12px; }
+  .titulo { flex: 1 1 0; }
+  .tema { margin-left: 0; }
+  .barra { left: 16px; right: auto; top: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); }
+  main { grid-template-columns: 1fr; }
+  .chapa { height: 72vh; }
+  aside { border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
+  section { padding: 20px 16px; }
+  .legenda-chapa { left: 16px; right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <h1>Rede narrativa</h1>
+    <span id="rodada"></span>
+  </div>
+  <dl class="numeros" id="numeros"></dl>
+  <button class="tema" id="tema" type="button"></button>
+</header>
+<main>
+  <div class="chapa">
+    <div id="rede" role="img" aria-label="Rede dirigida de sujeitos e objetos ligados pelos verbos das triplas"></div>
+    <div class="carregando" id="carregando">Posicionando os nós…</div>
+    <div class="barra" role="toolbar" aria-label="Navegação da rede">
+      <output id="zoom" aria-live="polite">1,0×</output>
+      <button type="button" id="mais" aria-label="Aproximar">+</button>
+      <button type="button" id="menos" aria-label="Afastar">−</button>
+      <button type="button" id="enquadrar" disabled>Enquadrar seleção</button>
+      <button type="button" id="original">Rede inteira</button>
+    </div>
+    <p class="legenda-chapa">Arraste para mover · roda do mouse para zoom · clique num nó ou numa aresta · Esc limpa a seleção</p>
+  </div>
+  <aside>
+    <section aria-labelledby="h-leitura">
+      <h2 id="h-leitura">Como ler</h2>
+      <div class="regua" aria-hidden="true"></div>
+      <div class="regua-rotulos"><span>0 · só recebe ações</span><span>tendência agente</span><span>só pratica · 1</span></div>
+      <ul class="codigo">
+        <li><svg width="22" height="12" aria-hidden="true"><circle cx="4" cy="6" r="2.5" fill="currentColor"/><circle cx="15" cy="6" r="5.5" fill="currentColor"/></svg>Tamanho do nó: grau ponderado</li>
+        <li><svg width="22" height="12" aria-hidden="true"><path d="M1 3h20M1 9h20" stroke="currentColor"/><path d="M1 9h20" stroke="currentColor" stroke-width="3"/></svg>Espessura da aresta: nº de triplas do par</li>
+        <li><svg width="22" height="12" aria-hidden="true"><path d="M1 6h17" stroke="currentColor"/><path d="M15 2.5l5 3.5-5 3.5z" fill="currentColor"/></svg>Seta: do sujeito para o objeto</li>
+      </ul>
+    </section>
+    <section aria-labelledby="h-detalhe">
+      <h2 id="h-detalhe">Seleção</h2>
+      <div id="detalhe" aria-live="polite"></div>
+    </section>
+    <section aria-labelledby="h-nos">
+      <h2 id="h-nos">Nós</h2>
+      <div class="busca"><input id="busca" type="search" placeholder="Filtrar nós" aria-label="Filtrar nós pelo nome" autocomplete="off"></div>
+      <div class="catalogo-cab" style="margin-top:14px"><span>Nó</span><span>Grau</span><span>Tendência</span></div>
+      <ul class="catalogo" id="catalogo"></ul>
+    </section>
+  </aside>
+</main>
+<script>/*__VIS__*/</script>
+<script>
+const DADOS = /*__DADOS__*/;
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const fmt = (x, d = 0) => Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const raiz = document.documentElement;
+
+  const nosPorId = new Map(DADOS.nodes.map((n) => [n.id, n]));
+  const arestasPorId = new Map(DADOS.edges.map((e) => [e.id, e]));
+  const rotulo = (id) => id.startsWith("persona:") ? "persona · " + id.slice(8) : id;
+  const verbosTexto = (e) => e.verbos.map(([v]) => v).join(" - ");
+
+  // --- cabeçalho
+  $("#rodada").textContent = DADOS.meta.rodada;
+  for (const [k, v] of [["nós", DADOS.meta.nos], ["pares", DADOS.meta.pares], ["triplas", DADOS.meta.triplas], ["posts", DADOS.meta.posts]]) {
+    const d = el("div"); d.append(el("dt", null, k), el("dd", null, fmt(v))); $("#numeros").append(d);
+  }
+
+  // --- cores a partir dos tokens do tema
+  let P = {};
+  const lerTokens = () => {
+    const cs = getComputedStyle(raiz), t = (n) => cs.getPropertyValue(n).trim();
+    P = { ground: t("--ground"), ink: t("--ink"), muted: t("--muted"), faint: t("--faint"), accent: t("--accent"),
+          edge: t("--edge"), edgeFocus: t("--edge-focus"), edgeDim: t("--edge-dim"), nodeDim: t("--node-dim"), chip: t("--chip"), verbo: t("--verbo"),
+          escala: ["--t0", "--t1", "--t2", "--t3", "--t4"].map(t) };
+  };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mistura = (a, b, f) => { const x = hex(a), y = hex(b); return "#" + x.map((c, i) => Math.round(c + (y[i] - c) * f).toString(16).padStart(2, "0")).join(""); };
+  const corTend = (t) => { const x = Math.min(Math.max(t, 0), 1) * 4, i = Math.min(Math.floor(x), 3); return mistura(P.escala[i], P.escala[i + 1], x - i); };
+
+  // --- rede
+  let sel = null; // {tipo:"no"|"aresta", id}
+  const pMax = Math.max(...DADOS.edges.map((e) => e.peso));
+  const modoNo = new Map(), modoAresta = new Map();
+  const estiloNo = (n, modo = modoNo.get(n.id) || "normal") => {
+    modoNo.set(n.id, modo);
+    const c = modo === "apagado" ? P.nodeDim : corTend(n.tend);
+    return { id: n.id, color: { background: c, border: modo === "foco" ? P.ink : c,
+             highlight: { background: c, border: P.ink }, hover: { background: c, border: P.ink } },
+             borderWidth: modo === "foco" ? 2 : 0 };
+  };
+  const estiloAresta = (e, modo = modoAresta.get(e.id) || "normal") => {
+    modoAresta.set(e.id, modo);
+    return { id: e.id, color: { color: modo === "foco" ? P.edgeFocus : modo === "apagado" ? P.edgeDim : P.edge,
+             highlight: P.edgeFocus, hover: P.edgeFocus } };
+  };
+
+  lerTokens();
+  const nos = new vis.DataSet(DADOS.nodes.map((n) => ({
+    id: n.id, value: Math.sqrt(n.grau),
+    title: `${rotulo(n.id)}\ngrau ponderado ${fmt(n.grau)} · tendência agente ${fmt(n.tend, 2)}`,
+    ...estiloNo(n, "normal") })));
+  // mola mais longa em volta dos hubs: as folhas de um nó com muitos vizinhos ganham espaço para o rótulo
+  const vizinhos = new Map();
+  for (const e of DADOS.edges) for (const id of [e.from, e.to]) vizinhos.set(id, (vizinhos.get(id) || 0) + 1);
+  const arestas = new vis.DataSet(DADOS.edges.map((e) => ({
+    id: e.id, from: e.from, to: e.to, width: 0.8 + 3.2 * e.peso / pMax,
+    length: 110 + 42 * Math.sqrt(Math.max(vizinhos.get(e.from), vizinhos.get(e.to))),
+    title: `${rotulo(e.from)} → ${rotulo(e.to)}\n${verbosTexto(e)}\n${e.peso} tripla${e.peso > 1 ? "s" : ""}`,
+    ...estiloAresta(e, "normal") })));
+
+  const rede = new vis.Network($("#rede"), { nodes: nos, edges: arestas }, {
+    layout: { randomSeed: DADOS.meta.seed, improvedLayout: true },
+    nodes: { shape: "dot", scaling: { min: 5, max: 26, label: { enabled: false } } },
+    edges: { arrows: { to: { enabled: true, scaleFactor: 0.4 } }, smooth: { type: "continuous" }, selectionWidth: 1, hoverWidth: 0.5 },
+    physics: { barnesHut: { gravitationalConstant: -9000, centralGravity: 0.4, springLength: 240, springConstant: 0.03, avoidOverlap: 0.4 },
+               stabilization: { iterations: 400, updateInterval: 25 } },
+    interaction: { hover: true, tooltipDelay: 120, hideEdgesOnDrag: false, keyboard: false, multiselect: false },
+  });
+
+  // --- rótulos: desenhados por cima da rede, em tamanho fixo na tela e sem sobreposição.
+  // Ordem de prioridade: nó selecionado, nós por grau, verbos por peso. Um rótulo que bateria
+  // num já desenhado fica de fora (aparece ao aproximar o zoom, no tooltip e no painel).
+  const FONTE = "Geist, 'Segoe UI', system-ui, sans-serif";
+  const nosPorGrau = [...DADOS.nodes].sort((a, b) => b.grau - a.grau);
+  const arestasPorPeso = [...DADOS.edges].sort((a, b) => b.peso - a.peso);
+  const pontoNaAresta = (e, t, pos) => {
+    const obj = rede.body.edges[e.id];
+    if (obj && obj.edgeType && obj.edgeType.getPoint) return obj.edgeType.getPoint(t);
+    const a = pos[e.from], b = pos[e.to];
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  };
+  const POSICOES_VERBO = [0.5, 0.4, 0.6, 0.32, 0.68];
+  rede.on("afterDrawing", (ctx) => {
+    const r = window.devicePixelRatio || 1;
+    ctx.save();
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    const ocupado = [];
+    const reservar = (x0, y0, x1, y1) => {
+      for (const b of ocupado) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false;
+      ocupado.push([x0, y0, x1, y1]);
+      return true;
+    };
+    const escalaAgora = rede.getScale();
+    const pos = rede.getPositions();
+    const desenharNo = (n) => {
+      const modo = modoNo.get(n.id);
+      if (modo === "apagado") return;
+      const destaque = modo === "foco";
+      const raio = (rede.body.nodes[n.id]?.options.size || 6) * escalaAgora;
+      const c = rede.canvasToDOM(pos[n.id]);
+      const tam = destaque ? 14 : n.grau >= 5 ? 13 : 12;
+      ctx.font = `${destaque || n.grau >= 5 ? 500 : 400} ${tam}px ${FONTE}`;
+      const texto = rotulo(n.id), w = ctx.measureText(texto).width;
+      // abaixo do nó; se não couber, acima, à direita ou à esquerda
+      const d = raio + 3, h = tam / 2;
+      const opcoes = [[c.x, c.y + d + h], [c.x, c.y - d - h], [c.x + d + w / 2 + 2, c.y], [c.x - d - w / 2 - 2, c.y]];
+      const lugar = opcoes.find(([x, y]) => reservar(x - w / 2 - 2, y - h, x + w / 2 + 2, y + h));
+      if (!lugar) return;
+      ctx.lineWidth = 4; ctx.strokeStyle = P.ground; ctx.strokeText(texto, lugar[0], lugar[1]);
+      ctx.fillStyle = P.ink; ctx.fillText(texto, lugar[0], lugar[1]);
+    };
+    const desenharVerbo = (e) => {
+      const modo = modoAresta.get(e.id);
+      if (modo === "apagado") return;
+      ctx.font = `400 11.5px ${FONTE}`;
+      const texto = verbosTexto(e), w = ctx.measureText(texto).width;
+      let c = null;
+      for (const t of POSICOES_VERBO) {
+        const q = rede.canvasToDOM(pontoNaAresta(e, t, pos));
+        if (reservar(q.x - w / 2 - 4, q.y - 8, q.x + w / 2 + 4, q.y + 8)) { c = q; break; }
+      }
+      if (!c) return;
+      const x0 = c.x - w / 2 - 4, y0 = c.y - 8, x1 = c.x + w / 2 + 4, y1 = c.y + 8;
+      ctx.fillStyle = P.chip; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = modo === "foco" ? P.edgeFocus : P.edge; ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+      ctx.fillStyle = modo === "foco" ? P.verbo : P.muted; ctx.fillText(texto, c.x, c.y + 0.5);
+    };
+    if (sel) {
+      // com seleção: o nó (ou as duas pontas da aresta) primeiro, depois os verbos, depois os vizinhos
+      const principais = sel.tipo === "no" ? [nosPorId.get(sel.id)]
+        : [arestasPorId.get(sel.id).from, arestasPorId.get(sel.id).to].map((id) => nosPorId.get(id));
+      principais.forEach(desenharNo);
+      arestasPorPeso.filter((e) => modoAresta.get(e.id) === "foco").forEach(desenharVerbo);
+      nosPorGrau.filter((n) => !principais.includes(n)).forEach(desenharNo);
+    } else {
+      nosPorGrau.forEach(desenharNo);
+      arestasPorPeso.forEach(desenharVerbo);
+    }
+    ctx.restore();
+  });
+
+  let escalaBase = 1;
+  const zoomTxt = () => { $("#zoom").textContent = fmt(rede.getScale() / escalaBase, 1) + "×"; };
+  const anim = (ms = 520) => calmo ? false : { duration: ms, easingFunction: "easeOutCubic" };
+  rede.on("stabilizationProgress", (p) => { $("#carregando").textContent = `Posicionando os nós… ${Math.round(100 * p.iterations / p.total)}%`; });
+  rede.once("stabilizationIterationsDone", () => {
+    rede.setOptions({ physics: false });
+    rede.fit({ animation: false });
+    escalaBase = rede.getScale();
+    zoomTxt();
+    const aviso = $("#carregando");
+    aviso.classList.add("fim");
+    setTimeout(() => { aviso.hidden = true; }, calmo ? 0 : 320);
+    $("#rede").classList.add("pronta");
+    lerHash();
+  });
+  rede.on("zoom", zoomTxt);
+  rede.on("dragEnd", zoomTxt);
+
+  const zoomPara = (f) => rede.moveTo({ scale: rede.getScale() * f, animation: anim(260) });
+  $("#mais").onclick = () => zoomPara(1.4);
+  $("#menos").onclick = () => zoomPara(1 / 1.4);
+  $("#original").onclick = () => { rede.fit({ animation: anim() }); setTimeout(zoomTxt, calmo ? 0 : 540); };
+  $("#enquadrar").onclick = () => enquadrar();
+
+  // --- seleção
+  const enquadrar = () => {
+    if (!sel) return;
+    const ids = sel.tipo === "no" ? [sel.id, ...rede.getConnectedNodes(sel.id)] : rede.getConnectedNodes(sel.id);
+    // enquadra pela caixa das posições (o fit do vis-network conta a caixa dos rótulos e descentraliza)
+    const pos = Object.values(rede.getPositions(ids));
+    const xs = pos.map((q) => q.x), ys = pos.map((q) => q.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const caixa = $("#rede").getBoundingClientRect();
+    const folga = 150; // px de margem para os rótulos
+    const scale = Math.min(escalaBase * 3, (caixa.width - 2 * folga) / Math.max(x1 - x0, 1), (caixa.height - 2 * folga) / Math.max(y1 - y0, 1));
+    rede.moveTo({ position: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, scale: Math.max(scale, escalaBase), animation: anim() });
+    setTimeout(zoomTxt, calmo ? 0 : 540);
+  };
+  const aplicarEstilo = () => {
+    let focoNos = null, focoArestas = null;
+    if (sel && sel.tipo === "no") {
+      focoNos = new Set([sel.id, ...rede.getConnectedNodes(sel.id)]);
+      focoArestas = new Set(rede.getConnectedEdges(sel.id));
+    } else if (sel) {
+      const e = arestasPorId.get(sel.id);
+      focoNos = new Set([e.from, e.to]); focoArestas = new Set([e.id]);
+    }
+    nos.update(DADOS.nodes.map((n) => estiloNo(n, !focoNos ? "normal" : (sel.tipo === "no" && n.id === sel.id) ? "foco" : focoNos.has(n.id) ? "normal" : "apagado")));
+    arestas.update(DADOS.edges.map((e) => estiloAresta(e, !focoArestas ? "normal" : focoArestas.has(e.id) ? "foco" : "apagado")));
+  };
+  const selecionar = (novo, { mover = false, hash = true } = {}) => {
+    sel = novo;
+    aplicarEstilo();
+    if (sel) {
+      if (sel.tipo === "no") rede.selectNodes([sel.id], false); else rede.selectEdges([sel.id]);
+      if (mover) enquadrar();
+    } else rede.unselectAll();
+    $("#enquadrar").disabled = !sel;
+    for (const b of document.querySelectorAll(".catalogo button"))
+      b.setAttribute("aria-current", String(!!sel && sel.tipo === "no" && b.dataset.id === sel.id));
+    desenharDetalhe();
+    if (hash) history.replaceState(null, "", sel ? "#" + (sel.tipo === "no" ? "no=" : "aresta=") + encodeURIComponent(sel.id) : location.pathname + location.search);
+  };
+  rede.on("click", (p) => {
+    if (p.nodes.length) selecionar({ tipo: "no", id: p.nodes[0] });
+    else if (p.edges.length) selecionar({ tipo: "aresta", id: p.edges[0] });
+    else selecionar(null);
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && sel) { selecionar(null); if (document.activeElement === $("#busca")) $("#busca").blur(); }
+  });
+  const lerHash = () => {
+    const m = location.hash.match(/^#(no|aresta)=(.+)$/);
+    if (!m) return;
+    const id = decodeURIComponent(m[2]);
+    if (m[1] === "no" && nosPorId.has(id)) selecionar({ tipo: "no", id }, { mover: true, hash: false });
+    if (m[1] === "aresta" && arestasPorId.has(id)) selecionar({ tipo: "aresta", id }, { mover: true, hash: false });
+  };
+
+  // --- painel de detalhe
+  const celulas = (pares) => { const dl = el("dl", "celulas"); for (const [k, v] of pares) { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); dl.append(d); } return dl; };
+  const linhaAresta = (e, outro, prefixo) => {
+    const li = el("li"), b = el("button");
+    b.type = "button";
+    b.append(el("span", "alvo", prefixo + rotulo(outro)), el("span", "peso", `${e.peso}×`), el("span", "verbos", verbosTexto(e)));
+    b.onclick = () => selecionar({ tipo: "aresta", id: e.id }, { mover: true });
+    li.append(b); return li;
+  };
+  const desenharDetalhe = () => {
+    const box = $("#detalhe");
+    box.replaceChildren();
+    box.classList.remove("entra"); void box.offsetWidth; box.classList.add("entra");
+    if (!sel) { box.append(el("p", "vazio", "Clique num nó ou numa aresta, ou escolha um nó na lista, para ver as relações e os posts de origem.")); return; }
+    if (sel.tipo === "no") {
+      const n = nosPorId.get(sel.id);
+      const saem = DADOS.edges.filter((e) => e.from === n.id).sort((a, b) => b.peso - a.peso);
+      const entram = DADOS.edges.filter((e) => e.to === n.id).sort((a, b) => b.peso - a.peso);
+      box.append(el("p", "nome", rotulo(n.id)), el("p", "meta", `tendência agente ${fmt(n.tend, 2)}`));
+      const r = el("div", "ponto-regua"); r.setAttribute("aria-hidden", "true");
+      const ponto = el("i"); ponto.style.left = (100 * n.tend) + "%"; ponto.style.background = corTend(n.tend);
+      r.append(el("b"), ponto);
+      box.append(r, celulas([["grau ponderado", fmt(n.grau)], ["triplas como sujeito", fmt(n.saida)], ["triplas como objeto", fmt(n.entrada)]]));
+      if (saem.length) { box.append(el("h3", null, `Faz · ${saem.length} objeto${saem.length > 1 ? "s" : ""}`)); const ul = el("ul", "lista"); saem.forEach((e) => ul.append(linhaAresta(e, e.to, "→ "))); box.append(ul); }
+      if (entram.length) { box.append(el("h3", null, `Sofre · ${entram.length} sujeito${entram.length > 1 ? "s" : ""}`)); const ul = el("ul", "lista"); entram.forEach((e) => ul.append(linhaAresta(e, e.from, "← "))); box.append(ul); }
+    } else {
+      const e = arestasPorId.get(sel.id);
+      const nome = el("p", "nome");
+      const a = el("span", null, rotulo(e.from)), s = el("span", "seta", "→"), b = el("span", null, rotulo(e.to));
+      nome.append(a, s, b);
+      box.append(nome, el("p", "meta", `${e.peso} tripla${e.peso > 1 ? "s" : ""} em ${e.posts.length} post${e.posts.length > 1 ? "s" : ""}`));
+      box.append(el("h3", null, "Verbos"));
+      for (const [v, c] of e.verbos) { const d = el("div", "verbo-linha"); d.append(el("span", null, v), el("span", null, `${c}×`)); box.append(d); }
+      const marcas = [];
+      if (e.passiva) marcas.push(`${e.passiva} na voz passiva`);
+      if (e.negacao) marcas.push(`${e.negacao} com negação`);
+      if (marcas.length) box.append(el("p", "marcas", marcas.join(" · ")));
+      box.append(el("h3", null, "Posts de origem"));
+      const ul = el("ul", "posts"); e.posts.forEach((p) => ul.append(el("li", null, p))); box.append(ul);
+      const ir = el("ul", "lista"); ir.style.marginTop = "16px";
+      for (const id of [e.from, e.to]) {
+        const li = el("li"), bt = el("button"); bt.type = "button";
+        bt.append(el("span", "alvo", "Ver o nó " + rotulo(id)), el("span", "peso", ""));
+        bt.onclick = () => selecionar({ tipo: "no", id }, { mover: true }); li.append(bt); ir.append(li);
+      }
+      box.append(ir);
+    }
+  };
+
+  // --- catálogo de nós
+  const ordenados = [...DADOS.nodes].sort((a, b) => b.grau - a.grau || a.id.localeCompare(b.id, "pt-BR"));
+  const cat = $("#catalogo");
+  for (const n of ordenados) {
+    const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = n.id; b.dataset.busca = rotulo(n.id).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const mini = el("span", "mini"), i = el("i"); i.style.left = (100 * n.tend) + "%"; mini.append(i); mini.setAttribute("aria-label", `tendência agente ${fmt(n.tend, 2)}`);
+    b.append(el("span", "n", rotulo(n.id)), el("span", "g", fmt(n.grau)), mini);
+    b.onclick = () => selecionar({ tipo: "no", id: n.id }, { mover: true });
+    li.append(b); cat.append(li);
+  }
+  const vazioBusca = el("p", "sem-resultado", "Nenhum nó com esse nome."); vazioBusca.hidden = true; cat.after(vazioBusca);
+  const pintarMini = () => { for (const b of cat.querySelectorAll("button")) b.querySelector(".mini i").style.background = corTend(nosPorId.get(b.dataset.id).tend); };
+  pintarMini();
+  $("#busca").addEventListener("input", (ev) => {
+    const q = ev.target.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    let n = 0;
+    for (const li of cat.children) { const ok = !q || li.firstChild.dataset.busca.includes(q); li.hidden = !ok; n += ok; }
+    vazioBusca.hidden = n > 0;
+  });
+  $("#busca").addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    const primeiro = [...cat.children].find((li) => !li.hidden);
+    if (primeiro) primeiro.firstChild.click();
+  });
+
+  // --- tema
+  const salvo = (() => { try { return localStorage.getItem("rede-tema"); } catch { return null; } })();
+  if (salvo === "light") raiz.dataset.theme = "light";
+  const rotuloTema = () => { $("#tema").textContent = raiz.dataset.theme === "light" ? "Céu escuro" : "Chapa clara"; };
+  rotuloTema();
+  if (salvo === "light") { lerTokens(); aplicarEstilo(); pintarMini(); }
+  $("#tema").onclick = () => {
+    const trocar = () => {
+      if (raiz.dataset.theme === "light") delete raiz.dataset.theme; else raiz.dataset.theme = "light";
+      try { localStorage.setItem("rede-tema", raiz.dataset.theme || "dark"); } catch {}
+      rotuloTema(); lerTokens(); aplicarEstilo(); pintarMini(); desenharDetalhe();
+    };
+    if (document.startViewTransition && !calmo) document.startViewTransition(trocar); else trocar();
+  };
+
+  desenharDetalhe();
+})();
+</script>
+</body>
+</html>
