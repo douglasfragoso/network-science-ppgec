@@ -78,6 +78,13 @@ extracao_llm:
   corretor: true
   chamadas_em_paralelo: 3           # limite de chamadas simultaneas do plano da nuvem (avulso: 3); local: 1
   fila_inclui_verbos_com_tripla: false   # true = verbos que ja tem tripla tambem voltam ao LLM
+  formas_verbais:                    # forma verbal que o spaCy le como substantivo/nome/adjetivo -> lema (vira alvo da fila)
+    desejo: desejar
+    desejamos: desejar
+    conhece: conhecer
+    conheça: conhecer
+    conheçam: conhecer
+    titular: titular
   ajustes: true
   ajuste_no_longo: true
   n_boot: 2000

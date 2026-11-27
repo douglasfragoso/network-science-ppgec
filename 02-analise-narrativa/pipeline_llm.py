@@ -176,7 +176,8 @@ def etapa_fila(e):
     e["rede_original"], e["rede"] = _rede_do_extrator(a, trip, e["nlp"], AV["flags_da_rede"], e["contados"])
     a.fila_completa = a.fila_completa or bool(e["CFG"].get("fila_inclui_verbos_com_tripla", False))
     sent = rc.sentencas_do_corpus(e["posts"], trip, AV["flags_da_rede"], e["nlp"], e["contados"],
-                                  verbos_com_tripla=a.fila_completa)
+                                  verbos_com_tripla=a.fila_completa,
+                                  formas_verbais=e["CFG"].get("formas_verbais", {}))
     sent.to_csv(e["saida"] / "sentencas.csv", index=False, encoding="utf-8")
     e["sent"] = sent
     e["fila"] = sent[sent["motivo"] != ""]

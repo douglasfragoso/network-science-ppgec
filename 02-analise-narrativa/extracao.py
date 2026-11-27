@@ -93,8 +93,13 @@ def _sentenca_de_cada_tripla(sentencas_triplas: pd.Series, textos: list) -> pd.S
     return pd.Series(saida, index=sentencas_triplas.index, dtype=int)
 
 
+DETERMINANTES = {"o", "a", "os", "as", "um", "uma", "do", "da", "dos", "das", "no", "na", "nos", "nas",
+                 "meu", "minha", "seu", "sua", "nosso", "nossa", "esse", "essa", "este", "esta", "pelo", "pela"}
+
+
 def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: list, nlp,
-                        nos_contados=(), verbos_com_tripla: bool = False) -> pd.DataFrame:
+                        nos_contados=(), verbos_com_tripla: bool = False,
+                        formas_verbais: dict | None = None) -> pd.DataFrame:
     """Uma linha por sentenca de cada post, com o que o SVO extraiu dela e os verbos-alvo.
 
     A tripla e atribuida a sentenca pelo texto (``triplas.sentenca`` sai do mesmo segmentador).
@@ -105,11 +110,24 @@ def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: 
     ``verbos_com_tripla``: os verbos que ja tem tripla na rede tambem viram alvo, para a
     LLM acrescentar o que o SVO perdeu deles (outro sujeito ou objeto coordenado); ``triplas_svo`` mostra o
     que ja existe. Sentenca em que todos os verbos ja tinham tripla recebe o motivo ``d``.
+
+    ``formas_verbais`` (``{forma: lema}``, ``extracao_llm.formas_verbais``): forma verbal que o parser le como
+    substantivo, nome proprio ou adjetivo ("desejo a voce", "VOCE CONHECE", "poder titular") vira alvo com o
+    lema da lista, salvo logo depois de determinante ("o desejo do povo").
     """
     import svo_utils as su
 
     t = triplas.copy()
     t["na_rede"] = av.na_visao_da_rede(t, flags_rede, nos_contados)
+    formas = {str(k).lower(): v for k, v in (formas_verbais or {}).items()}
+
+    def lema_alvo(tok, doc):
+        """Lema do verbo-alvo, ou None: a forma listada ganha do parser, salvo depois de determinante."""
+        if tok.lower_ in formas and not (tok.i > 0 and (doc[tok.i - 1].pos_ == "DET"
+                                                         or doc[tok.i - 1].lower_ in DETERMINANTES)):
+            return formas[tok.lower_]
+        return su.lema_verbo(tok) if tok.pos_ == "VERB" else None
+
     linhas = []
     for p in posts.itertuples(index=False):
         doc = su.analisar(p.message, nlp)
@@ -122,7 +140,7 @@ def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: 
                 continue
             nela = do_post[dono == ordem - 1]
             verbos_rede = {_sem_neg(v) for v in nela.loc[nela["na_rede"], "verbo"]}
-            alvo = [(tok.text, su.lema_verbo(tok)) for tok in sent if tok.pos_ == "VERB"]
+            alvo = [(tok.text, lema) for tok in sent if (lema := lema_alvo(tok, doc))]
             sem_tripla = [(f, l) for f, l in alvo if l not in verbos_rede]
             if not verbos_com_tripla:
                 alvo = sem_tripla

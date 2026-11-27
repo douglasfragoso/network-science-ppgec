@@ -304,3 +304,34 @@ def test_a5_usa_o_sintagma_do_llm_antes_da_sentenca(nlp):
     t["objeto_llm"] = ["R$ 2 mil"]
     aj, _ = rc.ajustar_captura(t, nlp)
     assert aj.loc[0, "objeto_no"] == "mil"
+
+
+def _triplas_vazias():
+    return pd.DataFrame(columns=["post_id", "sujeito_no", "verbo", "objeto_no", "sentenca", "objeto_via_fallback"])
+
+
+FORMAS = {"desejo": "desejar", "conhece": "conhecer", "titular": "titular"}
+
+
+def test_forma_verbal_lida_como_substantivo_vira_alvo(nlp):
+    # casos reais da amostra: "desejo" (NOUN), "CONHECE" (PROPN), "titular" (ADJ) nunca entravam na fila
+    msg = ("Hoje mais ainda, @amiga, desejo a você muita paz, amor e felicidades. VOCÊ CONHECE o projeto? "
+           "E que honra poder titular hoje 10 novos patrimônios vivos.")
+    s = rc.sentencas_do_corpus(pd.DataFrame([{"post_id": "p1", "message": msg}]), _triplas_vazias(), FLAGS, nlp,
+                               formas_verbais=FORMAS)
+    assert "desejar" in s.loc[0, "verbos_alvo"] and s.loc[0, "motivo"] == "a"
+    assert "conhecer" in s.loc[1, "verbos_alvo"]
+    assert "titular" in s.loc[2, "verbos_alvo"]
+
+
+def test_substantivo_comum_depois_de_determinante_nao_vira_alvo(nlp):
+    msg = "O desejo do povo é claro. O titular da pasta chegou."
+    s = rc.sentencas_do_corpus(pd.DataFrame([{"post_id": "p1", "message": msg}]), _triplas_vazias(), FLAGS, nlp,
+                               formas_verbais=FORMAS)
+    assert "desejar" not in s.loc[0, "verbos_alvo"] and "titular" not in s.loc[1, "verbos_alvo"]
+
+
+def test_verbo_com_lema_sem_infinitivo_usa_a_forma_listada(nlp):
+    s = rc.sentencas_do_corpus(pd.DataFrame([{"post_id": "p1", "message": "Desejo a todos muita paz."}]),
+                               _triplas_vazias(), FLAGS, nlp, formas_verbais=FORMAS)
+    assert s.loc[0, "verbos_alvo"] == ["desejar"]
