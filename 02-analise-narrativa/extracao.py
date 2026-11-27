@@ -208,6 +208,34 @@ def recapturar_llm(chat, fila: pd.DataFrame, bloco: dict, nlp, modelo: str, max_
                                          "resposta", "ms"])
 
 
+def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame) -> pd.DataFrame:
+    """Sentencas da fila com verbo-alvo ainda sem tripla aprovada pelo juiz, para a 2a recaptura.
+
+    Casa as triplas com a sentenca por ``post_id`` e texto. Em cada linha: ``verbos_alvo`` e ``formas_alvo`` so com
+    os verbos descobertos (no infinitivo); ``triplas_svo`` com as aprovadas da sentenca (o LLM nao as repete);
+    ``reprovadas`` com uma linha ``(s; v; o): motivo`` por tripla reprovada, ou ``NENHUMA``.
+    """
+    if sent.empty:
+        return sent.assign(reprovadas=pd.Series(dtype=str))
+    aprova = todas["juiz_aprova"].astype(bool)
+    chave = list(zip(todas["post_id"], todas["sentenca"].fillna("").astype(str).str.strip()))
+    linhas = []
+    for s in sent[sent["motivo"] != ""].itertuples(index=False):
+        nela = [k == (s.post_id, str(s.texto).strip()) for k in chave]
+        da = todas[nela]
+        ok, ruim = da[aprova[nela]], da[~aprova[nela]]
+        cobertos = {_sem_neg(v) for v in ok["verbo"]}
+        falta = [v for v in s.verbos_alvo if v not in cobertos]
+        if not falta:
+            continue
+        reprovadas = "\n".join(f"({r.sujeito_no}; {r.verbo}; {r.objeto_no}): {r.juiz_motivo}"
+                                for r in ruim.itertuples(index=False)) or "NENHUMA"
+        linhas.append({**s._asdict(), "verbos_alvo": falta, "formas_alvo": falta,
+                       "triplas_svo": list(zip(ok["sujeito_no"], ok["verbo"], ok["objeto_no"])),
+                       "reprovadas": reprovadas})
+    return pd.DataFrame(linhas, columns=[*sent.columns, "reprovadas"])
+
+
 def ler_veredito(texto: str) -> tuple[bool, str]:
     """``PASS`` -> (True, ""); ``FAIL: motivo`` -> (False, motivo); qualquer outra coisa conta como FAIL."""
     t = texto.strip()

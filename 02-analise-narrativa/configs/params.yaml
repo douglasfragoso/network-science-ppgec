@@ -76,6 +76,7 @@ extracao_llm:
   think: null                        # o raciocinio vai no sufixo @ de cada modelo
   prompts: configs/prompts           # recaptura.md, juiz.md, corretor.md
   corretor: true
+  segunda_recaptura: true            # verbo-alvo ainda sem tripla aprovada volta uma vez a recaptura, com o motivo do juiz
   chamadas_em_paralelo: 3           # limite de chamadas simultaneas do plano da nuvem (avulso: 3); local: 1
   fila_inclui_verbos_com_tripla: false   # true = verbos que ja tem tripla tambem voltam ao LLM
   formas_verbais:                    # forma verbal que o spaCy le como substantivo/nome/adjetivo -> lema (vira alvo da fila)

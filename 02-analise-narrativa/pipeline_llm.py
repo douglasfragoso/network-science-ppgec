@@ -1,5 +1,6 @@
 """Extracao LLM de ponta a ponta: spaCy -> recaptura por sentenca -> ajustes e regras da rede -> juiz
-em todas as triplas -> corretor nas reprovadas -> juiz de novo.
+em todas as triplas -> corretor nas reprovadas -> juiz de novo -> segunda recaptura dos verbos ainda sem
+tripla aprovada (com o motivo do juiz) -> juiz.
 
 Dois usos:
 - ``--entrada <pasta do notebook 01>`` (``triplets.csv`` + ``posts.csv`` da amostra): sem gabarito; so gera as
@@ -97,6 +98,8 @@ def ler_argumentos(argv=None):
                     help="refletir e corrigir: a tripla reprovada volta a LLM com o motivo (corretor.md)")
     ap.add_argument("--triplas", default=None,
                     help="CSV de triplas do extrator; padrao: ultima avaliacao")
+    ap.add_argument("--segunda-recaptura", action="store_true",
+                    help="verbo-alvo ainda sem tripla aprovada volta uma vez a recaptura, com o motivo do juiz")
     ap.add_argument("--fila-completa", action="store_true",
                     help="verbos que ja tem tripla na rede tambem vao a recaptura (so relacoes novas)")
     ap.add_argument("--posts", default=None,
@@ -114,6 +117,7 @@ def ler_argumentos(argv=None):
     a.ajustes = a.ajustes or bool(CFG.get("ajustes", False))
     a.ajuste_no_longo = a.ajuste_no_longo or bool(CFG.get("ajuste_no_longo", False))
     a.corretor = a.corretor or bool(CFG.get("corretor", False))
+    a.segunda_recaptura = a.segunda_recaptura or bool(CFG.get("segunda_recaptura", False))
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     return a, CFG
 
@@ -219,6 +223,34 @@ def etapa_corretor(e):
     return e
 
 
+def etapa_segunda_recaptura(e):
+    """Passo 6: as sentencas com verbo-alvo ainda sem tripla aprovada voltam uma vez a recaptura, com as
+    reprovadas e o motivo do juiz; as novas passam pelos ajustes, pelas regras e pelo juiz e entram com origem
+    ``recaptura2``. So roda com ``--segunda-recaptura`` (``extracao_llm.segunda_recaptura``)."""
+    a = e["a"]
+    e["fila2"], e["rec2"] = pd.DataFrame(), pd.DataFrame()
+    if not a.segunda_recaptura:
+        return e
+    e["fila2"] = rc.fila_da_segunda_recaptura(e["sent"], e["todas"])
+    if e["fila2"].empty:
+        return e
+    chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
+    rec = rc.recapturar_llm(chat, e["fila2"], e["prompts"]["recaptura"], e["nlp"], a.extrator)
+    rec = _filtrar_recaptura(a, rec, e["rede"], e["nlp"], e["contados"])
+    if len(rec):
+        ja = set(map(tuple, e["todas"][C].values))
+        rec = rec[[tuple(x) not in ja for x in rec[C].values]]
+    if not len(rec):
+        return e
+    rec = rec.assign(origem="recaptura2")
+    rec = rec.join(rc.julgar_llm(e["juiz"], rec, e["prompts"]["juiz"]))
+    rec["casa"] = (av.rotular_extraidas(e["gold"], rec[C], e["AV"]["equivalencias"]).values
+                   if e["tem_gold"] else False)
+    e["rec2"] = rec
+    e["todas"] = pd.concat([e["todas"], rec], ignore_index=True)
+    return e
+
+
 def etapa_final(e):
     """Saida: triplas finais (aprovadas pelo juiz). Sem gabarito, tambem a rede (``triplets_llm.csv``)."""
     e["final"] = e["todas"][e["todas"]["juiz_aprova"].astype(bool)]
@@ -240,7 +272,8 @@ def etapa_resultado(e):
              "triplas": a.triplas, "fila": len(e["fila"]), "segundos": round(perf_counter() - e["t0"], 1),
              "segundos_recaptura": e["segundos_recaptura"], "ajustes": a.ajustes,
              "ajuste_no_longo": a.ajuste_no_longo, "nos_genericos_contados": e["contados"],
-             "paralelo": a.paralelo, "uso_llm": lc.uso()}
+             "segunda_recaptura": a.segunda_recaptura, "fila_segunda_recaptura": len(e.get("fila2", [])),
+             "recapturadas_2": len(e.get("rec2", [])), "paralelo": a.paralelo, "uso_llm": lc.uso()}
     if e["tem_gold"]:
         out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
                                     e["final"], e["todas"], e["correcao"], conjunto=a.conjunto,
@@ -261,7 +294,7 @@ def etapa_resultado(e):
 def rodar(a, CFG, params, prompts, nlp, trip, posts, gold):
     """As etapas em sequencia (a mesma ordem que o notebook 02 mostra, uma por celula)."""
     e = iniciar(a, CFG, params, prompts, nlp, trip, posts, gold)
-    for etapa in (etapa_fila, etapa_recaptura, etapa_juiz, etapa_corretor, etapa_final):
+    for etapa in (etapa_fila, etapa_recaptura, etapa_juiz, etapa_corretor, etapa_segunda_recaptura, etapa_final):
         e = etapa(e)
     return etapa_resultado(e)
 
