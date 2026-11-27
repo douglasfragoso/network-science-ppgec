@@ -69,12 +69,14 @@ avaliacao:
 
 # Extracao LLM (notebook 02 e pipeline_llm.py)
 extracao_llm:
-  extrator: nuvem:gemma4:31b@think   # recaptura e corretor (salvo --corretor-modelo)
-  juiz: nuvem:gemma4:31b@think
+  modo: nuvem                        # nuvem (API do Ollama, chave em OLLAMA_API_KEY) ou local (daemon do Ollama)
+  modelo: gemma4:31b@think           # vale para todas as etapas; @think liga o raciocinio, sem sufixo vai desligado
+  extrator: null                     # null = modo:modelo; ou uma especificacao so para recaptura e corretor
+  juiz: null                         # null = modo:modelo
   think: null                        # o raciocinio vai no sufixo @ de cada modelo
   prompts: configs/prompts           # recaptura.md, juiz.md, corretor.md
   corretor: true
-  chamadas_em_paralelo: 1
+  chamadas_em_paralelo: 3           # limite de chamadas simultaneas do plano da nuvem (avulso: 3); local: 1
   fila_inclui_verbos_com_tripla: false   # true = verbos que ja tem tripla tambem voltam ao LLM
   ajustes: true
   ajuste_no_longo: true

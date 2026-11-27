@@ -8,9 +8,11 @@ Dois usos:
 
 uso: python pipeline_llm.py (--entrada <pasta> | --conjunto amostra_rede) --saida <pasta> [--posts <csv>]
        [--prompts configs/prompts] [--extrator nuvem:gemma4:31b@think] [--juiz nuvem:gemma4:31b@think]
-       [--paralelo 1] [--reusar-recaptura <csv>]
+       [--paralelo 3] [--reusar-recaptura <csv>]
+     python pipeline_llm.py --testar-modelo ollama:qwen3:8b      # uma chamada curta, sem cache
 
-Sem opcoes roda a configuracao de ``params.yaml`` (``extracao_llm``). ``--prompts`` e a pasta com
+Sem opcoes roda a configuracao de ``params.yaml`` (``extracao_llm``): ``modo`` (``nuvem`` ou ``local``) e
+``modelo`` valem para todas as etapas; ``extrator``/``juiz`` (ou as opcoes) trocam o modelo de uma etapa. ``--prompts`` e a pasta com
 ``recaptura.md``, ``juiz.md`` e ``corretor.md``. ``--reusar-recaptura`` pula a recaptura e julga de
 novo uma ja feita (para iterar so no juiz). Respostas do LLM ficam em ``<saida>/cache_ollama.jsonl``:
 rodar de novo o mesmo comando retoma de onde parou.
@@ -49,12 +51,25 @@ def executar(argv=None):
     """Roda a extracao LLM com os argumentos da linha de comando (lista, ou ``sys.argv``) e devolve o
     resultado (o mesmo que vai para ``resultado.json``). Usado pela linha de comando e pelo notebook 04."""
     a, CFG = ler_argumentos(argv)
+    if a.testar_modelo:
+        r = lc.testar_modelo(a.testar_modelo)
+        print(json.dumps(r, ensure_ascii=False))
+        return r
     params = yaml.safe_load((RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8"))
     prompts = rc.carregar_prompts(a.prompts)
     nlp = su.carregar_modelo()
     if a.entrada:
         return rodar(a, CFG, params, prompts, nlp, *carregar_amostra(a))
     return rodar(a, CFG, params, prompts, nlp, *carregar_conjunto(a, CFG, params, prompts))
+
+
+def especificacao_padrao(CFG: dict) -> str:
+    """``modo`` + ``modelo`` de ``params.extracao_llm`` -> especificacao do ``llm_cliente``
+    (``nuvem`` -> ``nuvem:<modelo>``; ``local`` -> ``ollama:<modelo>``)."""
+    prefixo = {"nuvem": "nuvem", "local": "ollama"}.get(CFG.get("modo", "nuvem"))
+    if prefixo is None:
+        raise ValueError(f"extracao_llm.modo deve ser nuvem ou local, nao {CFG.get('modo')!r}")
+    return f"{prefixo}:{CFG.get('modelo', 'gemma4:31b@think')}"
 
 
 def ler_argumentos(argv=None):
@@ -64,11 +79,14 @@ def ler_argumentos(argv=None):
     ap.add_argument("--conjunto", default="amostra_rede")
     ap.add_argument("--entrada", default=None,
                     help="pasta do notebook 01 (triplets.csv + posts.csv): roda sem gabarito, so gera as triplas")
-    ap.add_argument("--saida", required=True)
+    ap.add_argument("--saida", default=None)
+    ap.add_argument("--testar-modelo", default=None, metavar="SPEC",
+                    help="so testa o modelo (ex.: ollama:qwen3:8b): uma chamada curta, sem cache, e sai")
     CFG = yaml.safe_load((RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8")).get("extracao_llm", {})
     ap.add_argument("--prompts", default=str(RAIZ / CFG.get("prompts", "configs/prompts")))
-    ap.add_argument("--extrator", default=CFG.get("extrator", "nuvem:gemma4:31b@think"))
-    ap.add_argument("--juiz", default=CFG.get("juiz", "nuvem:gemma4:31b@think"))
+    padrao = especificacao_padrao(CFG)
+    ap.add_argument("--extrator", default=CFG.get("extrator") or padrao)
+    ap.add_argument("--juiz", default=CFG.get("juiz") or padrao)
     ap.add_argument("--think", default=CFG.get("think"))
     ap.add_argument("--reusar-recaptura", default=None)
     ap.add_argument("--ajustes", action="store_true",
@@ -86,10 +104,12 @@ def ler_argumentos(argv=None):
     ap.add_argument("--corretor-modelo", default=None,
                     help="modelo do corretor (padrao: o do --extrator); permite combinar modelos por etapa")
     ap.add_argument("--paralelo", type=int, default=CFG.get("chamadas_em_paralelo", 1),
-                    help="chamadas simultaneas por etapa (Ollama: 1; OpenAI paga: ex. 8)")
+                    help="chamadas simultaneas por etapa (nuvem do Ollama: o limite do plano, ex. 3)")
     ap.add_argument("--sem-cache", action="store_true",
                     help="nao usa <saida>/cache_ollama.jsonl (padrao: cache ligado, retoma sem repagar chamadas)")
     a = ap.parse_args(argv)
+    if not a.testar_modelo and not a.saida:
+        ap.error("--saida e obrigatorio")
     # padroes de params.extracao_llm: ajustes + A4
     a.ajustes = a.ajustes or bool(CFG.get("ajustes", False))
     a.ajuste_no_longo = a.ajuste_no_longo or bool(CFG.get("ajuste_no_longo", False))
@@ -138,6 +158,7 @@ def iniciar(a, CFG, params, prompts, nlp, trip, posts, gold):
     saida = Path(a.saida)
     saida.mkdir(parents=True, exist_ok=True)
     lc.ligar_cache(saida, not a.sem_cache)
+    lc.zerar_uso()
     return {"a": a, "CFG": CFG, "params": params, "prompts": prompts, "nlp": nlp,
             "trip": trip, "posts": posts, "gold": gold, "tem_gold": gold is not None,
             "AV": params["avaliacao"], "G_CFG": params["grafo"], "ids": set(posts.post_id),
@@ -217,7 +238,8 @@ def etapa_resultado(e):
              "recaptura_reusada": a.reusar_recaptura, "fila_completa": a.fila_completa, "posts_lista": a.posts,
              "triplas": a.triplas, "fila": len(e["fila"]), "segundos": round(perf_counter() - e["t0"], 1),
              "segundos_recaptura": e["segundos_recaptura"], "ajustes": a.ajustes,
-             "ajuste_no_longo": a.ajuste_no_longo, "nos_genericos_contados": e["contados"]}
+             "ajuste_no_longo": a.ajuste_no_longo, "nos_genericos_contados": e["contados"],
+             "paralelo": a.paralelo, "uso_llm": lc.uso()}
     if e["tem_gold"]:
         out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
                                     e["final"], e["todas"], e["correcao"], conjunto=a.conjunto,

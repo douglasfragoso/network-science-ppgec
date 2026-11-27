@@ -254,7 +254,7 @@ def test_params_extracao_llm_e_os_prompts_por_etapa():
     raiz = Path(__file__).resolve().parents[1]
     params = yaml.safe_load((raiz / "configs" / "params.yaml").read_text(encoding="utf-8"))
     fb = params["extracao_llm"]
-    assert fb["extrator"] == fb["juiz"] == "nuvem:gemma4:31b@think" and fb["corretor"] and fb["n_boot"] > 0
+    assert fb["modo"] == "nuvem" and fb["modelo"] == "gemma4:31b@think" and fb["corretor"] and fb["n_boot"] > 0
     prompts = rc.carregar_prompts(raiz / fb["prompts"])
     assert set(prompts) == {"recaptura", "juiz", "corretor"}
     for bloco in prompts.values():

@@ -17,7 +17,8 @@ def test_recaptura_toda_fora_das_regras_fica_vazia_com_as_colunas():
 def test_ler_argumentos_aplica_os_padroes_da_configuracao():
     # o notebook 02 chama ler_argumentos(lista); os padroes vem de params.extracao_llm, como na linha de comando
     a, CFG = pb.ler_argumentos(["--saida", "x"])
-    assert a.juiz == CFG["juiz"] and a.extrator == CFG["extrator"]
+    padrao = pb.especificacao_padrao(CFG)
+    assert a.juiz == (CFG.get("juiz") or padrao) and a.extrator == (CFG.get("extrator") or padrao)
     assert a.ajustes == bool(CFG.get("ajustes")) and a.corretor == bool(CFG.get("corretor"))
 
 
@@ -34,3 +35,18 @@ def test_etapa_recaptura_reusada_guarda_no_estado_sem_colunas_do_juiz(tmp_path):
     assert len(e["rec"]) == 1
     assert not any(c.startswith("juiz_") for c in e["rec"].columns)
     assert "segundos_recaptura" in e
+
+
+def test_modo_e_modelo_montam_a_especificacao():
+    assert pb.especificacao_padrao({"modo": "local", "modelo": "qwen3:8b"}) == "ollama:qwen3:8b"
+    assert pb.especificacao_padrao({"modo": "nuvem", "modelo": "gemma4:31b@think"}) == "nuvem:gemma4:31b@think"
+    try:
+        pb.especificacao_padrao({"modo": "outro", "modelo": "x"})
+        raise AssertionError("modo invalido deveria falhar")
+    except ValueError:
+        pass
+
+
+def test_testar_modelo_dispensa_saida():
+    a, _ = pb.ler_argumentos(["--testar-modelo", "ollama:qwen3:8b"])
+    assert a.testar_modelo == "ollama:qwen3:8b" and a.saida is None

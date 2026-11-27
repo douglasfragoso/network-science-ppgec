@@ -103,7 +103,7 @@ def test_sufixo_liga_raciocinio_por_modelo(monkeypatch):
     assert lc.chat_da_especificacao("openai:gpt-6-luna").esforco == "none"
     g = lc.chat_da_especificacao("nuvem:gemma4:31b@think")
     assert g.think is True and g.modelo == "gemma4:31b"
-    assert lc.chat_da_especificacao("nuvem:gemma4:31b").think is None
+    assert lc.chat_da_especificacao("nuvem:gemma4:31b").think is False
 
 
 def test_cache_vazio_no_ambiente_conta_como_nao_definido(tmp_path, monkeypatch):
@@ -132,3 +132,55 @@ def test_mensagens_do_bloco_poe_instrucao_exemplos_e_entrada():
     assert [x["role"] for x in m] == ["system", "user", "assistant", "user"]
     assert m[1]["content"] == "Texto: X" and m[2]["content"] == "1" and m[3]["content"] == "Texto: Y"
     assert lc.texto_triplas([]) == "NENHUMA" and lc.texto_triplas([("a", "b", "c")]) == "(a; b; c)"
+
+
+def _urlopen_que_responde(corpos, resposta):
+    def falso_urlopen(req, timeout=None):
+        corpos.append(json.loads(req.data.decode("utf-8")))
+        return io.BytesIO(json.dumps(resposta).encode("utf-8"))
+    return falso_urlopen
+
+
+def test_sem_sufixo_manda_think_false(monkeypatch):
+    # modelo que raciocina por padrao (qwen3) gastava o limite de tokens pensando e voltava vazio
+    corpos = []
+    monkeypatch.delenv("OLLAMA_CACHE", raising=False)
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(corpos, {"message": {"content": "ok"}}))
+    lc.chat_da_especificacao("ollama:qwen3:8b").chat([{"role": "user", "content": "x"}], 10)
+    lc.chat_da_especificacao("ollama:qwen3:8b@think").chat([{"role": "user", "content": "x"}], 10)
+    assert corpos[0]["think"] is False and corpos[0]["options"]["num_predict"] == 10
+    assert corpos[1]["think"] is True and corpos[1]["options"]["num_predict"] == 10 + 4096
+
+
+def test_resposta_vazia_gera_erro_e_nao_grava_cache(tmp_path, monkeypatch):
+    corpos = []
+    cache = tmp_path / "cache.jsonl"
+    monkeypatch.setenv("OLLAMA_CACHE", str(cache))
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(
+        corpos, {"message": {"content": "", "thinking": "pensando..."}, "done_reason": "length"}))
+    try:
+        lc.ChatOllama("qwen3:8b").chat([{"role": "user", "content": "x"}], 10)
+        raise AssertionError("deveria falhar")
+    except lc.RespostaVazia as erro:
+        assert "length" in str(erro)
+    assert len(corpos) == 1                                   # nao repete a chamada
+    assert not cache.exists() or cache.read_text(encoding="utf-8") == ""
+
+
+def test_uso_soma_tokens_das_chamadas_reais(tmp_path, monkeypatch):
+    monkeypatch.setenv("OLLAMA_CACHE", str(tmp_path / "cache.jsonl"))
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(
+        [], {"message": {"content": "PASS"}, "prompt_eval_count": 100, "eval_count": 7}))
+    lc.zerar_uso()
+    chat = lc.ChatOllama("gemma")
+    chat.chat([{"role": "user", "content": "a"}])
+    chat.chat([{"role": "user", "content": "a"}])               # cache: nao conta
+    chat.chat([{"role": "user", "content": "b"}])
+    assert lc.uso() == {"chamadas": 2, "tokens_entrada": 200, "tokens_saida": 14}
+
+
+def test_testar_modelo_devolve_resposta_e_tempo(monkeypatch):
+    corpos = []
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(corpos, {"message": {"content": "ok"}}))
+    r = lc.testar_modelo("ollama:qwen3:8b")
+    assert r["spec"] == "ollama:qwen3:8b" and r["resposta"] == "ok" and r["segundos"] >= 0
