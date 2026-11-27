@@ -184,3 +184,29 @@ def test_testar_modelo_devolve_resposta_e_tempo(monkeypatch):
     monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(corpos, {"message": {"content": "ok"}}))
     r = lc.testar_modelo("ollama:qwen3:8b")
     assert r["spec"] == "ollama:qwen3:8b" and r["resposta"] == "ok" and r["segundos"] >= 0
+
+
+def test_raciocinio_sem_espaco_repete_uma_vez_com_limite_maior(tmp_path, monkeypatch):
+    # done_reason=length com @think: repete com orcamento maior e grava no cache sob a chave original
+    cache = tmp_path / "cache.jsonl"
+    monkeypatch.setenv("OLLAMA_CACHE", str(cache))
+    corpos, respostas = [], iter([
+        {"message": {"content": "", "thinking": "..."}, "done_reason": "length"},
+        {"message": {"content": "PASS"}, "done_reason": "stop"}])
+
+    class R:
+        def __init__(self, d): self.d = d
+        def read(self): return json.dumps(self.d).encode()
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def falso_urlopen(req, timeout=None):
+        corpos.append(json.loads(req.data))
+        return R(next(respostas))
+
+    monkeypatch.setattr(lc.urllib.request, "urlopen", falso_urlopen)
+    chat = lc.ChatOllama("gemma4:31b", think=True)
+    assert chat.chat([{"role": "user", "content": "x"}], 10) == "PASS"
+    assert [c["options"]["num_predict"] for c in corpos] == [10 + 4096, 10 + 16384]
+    assert lc.ChatOllama("gemma4:31b", think=True).chat([{"role": "user", "content": "x"}], 10) == "PASS"
+    assert len(corpos) == 2                                         # a segunda vez vem do cache

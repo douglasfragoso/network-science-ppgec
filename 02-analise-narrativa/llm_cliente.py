@@ -151,7 +151,8 @@ class ChatOllama:
 
     def chat(self, mensagens: list, max_novos: int = 300) -> str:
         """Uma chamada a `/api/chat` (ou a resposta do cache). `max_novos` limita os tokens da resposta; com
-        raciocínio ligado, somam-se 4.096 para o pensamento, que é descartado."""
+        raciocínio ligado, somam-se 4.096 para o pensamento, que é descartado. Se o pensamento esgota o limite
+        (resposta vazia, ``done_reason=length``), repete uma vez com 16.384 e grava sob a chave original."""
         msgs = [dict(m) for m in mensagens]
         if msgs and msgs[0]["role"] == "system":
             sistema = msgs.pop(0)["content"]
@@ -164,12 +165,19 @@ class ChatOllama:
             return self.cache.respostas[chave]
         req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(corpo).encode("utf-8"),
                                      headers=self.cabecalhos)
+        ampliado = False
         for tentativa in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=900) as r:
                     dados = json.loads(r.read().decode("utf-8"))
                 _somar_uso(dados.get("prompt_eval_count"), dados.get("eval_count"))
                 resposta = dados["message"]["content"].strip()
+                if not resposta and self.think and not ampliado and dados.get("done_reason") == "length":
+                    ampliado = True
+                    maior = {**corpo, "options": {**corpo["options"], "num_predict": max_novos + 16384}}
+                    req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(maior).encode("utf-8"),
+                                                 headers=self.cabecalhos)
+                    continue
                 if not resposta:
                     raise RespostaVazia(f"{self.modelo} devolveu resposta vazia (done_reason="
                                         f"{dados.get('done_reason')}); com 'length', o limite de tokens acabou "
