@@ -2,11 +2,13 @@
 
 Pipeline em Python para extrair **quem faz o quê a quem** de posts de Instagram em português brasileiro, via triplas Sujeito-Verbo-Objeto (SVO) com tratamento explícito de voz passiva, e representar as narrativas como redes dirigidas e ponderadas.
 
-Projeto de pesquisa (UPE). MVP com amostra de 50 posts de Raquel Lyra (PE), extração em dois níveis (SVO por regras e extração com LLM), medida contra um gabarito auditado de 236 relações.
+Projeto de pesquisa (UPE). MVP com amostra de 50 posts de Raquel Lyra (PE), extração em dois níveis (SVO por regras e extração com LLM), medida contra um gabarito auditado de 246 relações.
 
 ## Pergunta de pesquisa
 
-Em que medida o método SVO, com tratamento explícito da voz passiva e validação da conversão para a estrutura Agente-Verbo-Paciente (AVP), permite preservar a interpretabilidade e a aderência aos padrões científicos sociais em análises narrativas de textos curtos em PT-BR?
+Em que medida a combinação de um extrator Sujeito-Verbo-Objeto (SVO) baseado em regras e de etapas com LLM (recapturar as relações que o SVO perdeu e julgar automaticamente as triplas) recupera as relações narrativas (quem faz o quê a quem) em posts do Instagram, em comparação com o SVO sozinho?
+
+A voz passiva é convertida para a estrutura Agente-Verbo-Paciente (AVP):
 
 ```text
 SVO sintático:  a escola → foi entregue → pelo governo
@@ -25,13 +27,20 @@ Colunas usadas: `Date`, `Message`, `Post-ID` e métricas de engajamento. Distrib
 
 ### SVO + regras
 
-![Pipeline SVO + regras: do corpus à rede e à avaliação, com as contagens da amostra de 50 posts](imagens/pipeline_svo.png)
+```text
+Corpus → Pré-processamento → Extração SVO (spaCy + regras) → Filtros da rede → Rede
+```
 
 ### Extensão com LLM
 
-A extração LLM entra depois do SVO: recaptura o que ficou de fora e julga as triplas antes da rede.
+O LLM só acrescenta etapas entre a extração SVO e os filtros da rede; as demais são as mesmas.
 
-![Pipeline com a extração LLM: fila de sentenças, recaptura, juiz e corretor](imagens/pipeline.png)
+```text
+Corpus → Pré-processamento → Extração SVO → Regras da rede (erros do parser) → Recaptura LLM
+       → Ajustes e regras → Juiz LLM → Corretor LLM → Filtros da rede → Rede
+```
+
+As regras de erro do parser são aplicadas antes do LLM para escolher onde ele recaptura: as sentenças com verbo sem tripla aproveitada vão à recaptura, e o juiz avalia as triplas aproveitadas do SVO e as recapturadas.
 
 | Passo | Notebook ou módulo | Entrada → saída |
 |---|---|---|
@@ -43,31 +52,33 @@ A extração LLM entra depois do SVO: recaptura o que ficou de fora e julga as t
 
 ### O que é capturado e o que o filtro faz
 
-O filtro tem duas etapas, iguais nas duas versões:
+As regras da rede são aplicadas em duas etapas, com as mesmas flags nas duas versões:
 
-1. **Filtro prévio: erros do parser.** Saem objeto via fallback (oblíquo que virou objeto), verbo com 2+ sujeitos ou objetos (ambíguo), nó genérico não resolvido (`que`, `isso`; `quem` fica) e locução verbal. O que sobra é o que se **avalia** e o que vai ao LLM.
-2. **Filtros da rede (passo final da criação da rede): a relação pode estar certa, mas não vira aresta.** Saem passiva sem agente, `quem` sem antecedente, nó temporal, número ou medida e autolaço da persona.
+1. **Erros do parser.** Saem objeto via fallback (oblíquo que virou objeto), verbo com 2+ sujeitos ou objetos (ambíguo), nó genérico não resolvido (`que`, `isso`; `quem` fica) e locução verbal. O que sobra é o que se **avalia** e o que define a fila do LLM. No pipeline só SVO não é um passo à parte: `montar_rede` aplica as mesmas flags; separá-las serve para avaliar a extração antes dos filtros que tiram relações certas.
+2. **Filtros da rede: a relação pode estar certa, mas não vira aresta.** Saem passiva sem agente, `quem` sem antecedente, nó temporal, número ou medida e autolaço da persona.
 
 | Etapa | Só SVO | SVO + LLM |
 |---|---|---|
-| Extraídas | 257 | 203 (o filtro prévio já rodou antes do LLM: 257 → 172 aproveitadas, + 86 recapturadas, juiz e corretor) |
-| 1. Filtro prévio | 257 → 172 (fallback 59, 2+ 12, genérico 9, locução 5) | 203 → 203 |
-| = **Avaliadas** | **172** (F1 57,5%) | **203** (F1 86,1%) |
-| 2. Filtros da rede | 172 → 148 (passiva sem agente 11, `quem` 4, temporal 7, número 1, autolaço 1) | 203 → 172 (passiva sem agente 20, `quem` 8, temporal 1, número 2) |
-| = **Rede** | **148** triplas, 38 posts, 156 nós, 143 pares | **172** triplas, 44 posts, 166 nós, 156 pares |
+| Extraídas | 256 (47 posts) | 234 (os erros do parser saem antes do LLM: 256 → 170 aproveitadas, + recaptura, juiz, corretor e 2ª recaptura) |
+| 1. Erros do parser | 256 → 170 (fallback 58, 2+ 12, genérico 9, locução 7) | 234 → 234 |
+| = **Avaliadas** | **170** (F1 56,4%) | **234** (F1 92,3%) |
+| 2. Filtros da rede | 170 → 146 (passiva sem agente 11, `quem` 4, temporal 7, número 1, autolaço 1) | 234 → 198 (passiva sem agente 23, `quem` 9, temporal 2, número 2) |
+| = **Rede** | **146** triplas, 38 posts, 154 nós, 141 pares | **198** triplas, 46 posts, 181 nós, 178 pares |
 
-A avaliação mede a extração antes dos filtros da rede: 24 triplas do SVO e 31 do SVO + LLM (29 delas corretas) contam na medida, mas não viram aresta. Os dois “172” são conjuntos diferentes. Tripla repetida **não** é removida: soma peso na aresta, que fica mais grossa. “Verbo com 2+ sujeitos ou objetos” é ambiguidade do parser, não repetição.
+A avaliação mede a extração antes dos filtros da rede: 24 triplas do SVO (14 corretas) e 36 do SVO + LLM (34 corretas) contam na medida, mas não viram aresta. Tripla repetida **não** é removida: soma peso na aresta, que fica mais grossa. “Verbo com 2+ sujeitos ou objetos” é ambiguidade do parser, não repetição.
 
-A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla aproveitada (158 de 272), uma sentença por chamada, com a frase anterior como contexto e a lista dos verbos a recuperar. O juiz avalia as triplas aproveitadas do SVO e as da recaptura; as que saíram no filtro prévio não são julgadas.
+A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla aproveitada (162 de 272), uma sentença por chamada, com a frase anterior como contexto e a lista dos verbos a recuperar. O juiz avalia as triplas aproveitadas do SVO e as da recaptura; as que saíram como erro do parser não são julgadas.
 
 ## Rede (SVO + LLM)
 
-172 triplas de 44 posts, 166 nós e 156 pares.
+198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
 
-![Rede narrativa: 28 nós de maior grau ponderado](imagens/rede_narrativa.png)
+A densidade (arestas ÷ arestas possíveis) é calculada no notebook 03, mas não é usada na comparação: numa rede esparsa ela cai com o número de nós (0,0060 no SVO e 0,0055 no SVO + LLM, que tem mais arestas) e não diz nada sobre a estrela. A forma aparece nos componentes: sem a persona, a rede se parte em 28 componentes nas duas versões, o maior com 31 nós (SVO) e 30 (SVO + LLM).
+
+![Rede narrativa: nós de maior grau ponderado](imagens/rede_narrativa.png)
 
 <details>
-<summary>Rede completa (166 nós)</summary>
+<summary>Rede completa (181 nós)</summary>
 
 ![Rede narrativa completa](imagens/rede_completa.png)
 
@@ -106,8 +117,8 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
    etapas:
      extracao_llm: true            # false = a rede usa só as triplas do SVO
    ```
-   Reexecutado a partir do corpus atual, o notebook 01 extrai 256 triplas, e não as 257 da rodada final. A diferença está num único post (`18083263813357546`): a limpeza atual preserva o "churrasco..." do texto bruto, enquanto a amostra da rodada final e o gabarito trazem "churrasco..", leitura que gera também `(você, adorar, gente)`. Os resultados deste README são os da rodada final.
-4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). Na amostra: 515 chamadas, uma por vez (modo gratuito), em cerca de 22 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina.**
+   Os resultados deste README são os da rodada de referência em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259` (SVO) e `..._llm_20261126_233110` (SVO + LLM).
+4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). Na amostra: 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina.**
 5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO.
 6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
 
@@ -115,28 +126,45 @@ Testes: `cd 02-analise-narrativa && ../.venv/Scripts/python -m pytest tests -q`.
 
 ## Validação
 
-O gabarito é o da **amostra da rede**, em `02-analise-narrativa/data/gabaritos/amostra_rede/` (`gold.csv` com **236 relações em 46 posts**, `posts.csv`, `revisao_gold.csv`, `versoes.csv`). Foi anotado só a partir do texto, pelo [guia de anotação](02-analise-narrativa/data/gabaritos/GUIA_ANOTACAO.md), e auditado: anotação, triplas do SVO e triplas do SVO + LLM foram misturadas sem indicar a fonte, dois juízes independentes julgaram cada item (κ 0,836) e um revisor decidiu as divergências e as relações que faltavam.
+O gabarito é o da **amostra da rede**, em `02-analise-narrativa/data/gabaritos/amostra_rede/` (`gold.csv` com **246 relações em 47 posts**, `posts.csv`, `revisao_gold.csv`, `vereditos.csv`, `versoes.csv`). Foi anotado só a partir do texto, pelo [guia de anotação](02-analise-narrativa/data/gabaritos/GUIA_ANOTACAO.md), e auditado: anotação, triplas do SVO e triplas do SVO + LLM foram misturadas sem indicar a fonte, dois juízes independentes julgaram cada item (κ 0,836) e um revisor decidiu as divergências e as relações que faltavam. As 10 relações corretas que o SVO + LLM extraiu e a anotação não tinha entraram no gabarito (`veredito = incluir` em `revisao_gold.csv`).
+
+`vereditos.csv` guarda o veredito de cada tripla avaliada (`correta`, `no_diferente`, `errada`, `duvidosa`). Certas = correta + nó diferente (relação certa, nó escrito de outra forma); duvidosa conta como erro. Precision por tripla (certas ÷ extraídas); recall por relação do gabarito (achadas ÷ 246).
 
 F1 pelo julgamento auditado (`versoes.csv`; IC 95% por bootstrap por post):
 
 | Versão | Extraídas | Certas | Erradas | Perdidas | P | R | F1 |
 |---|---:|---:|---:|---:|---:|---:|---|
-| SVO sem regras | 80 | 45 | 35 | 191 | 56,2 | 19,1 | 28,5 (22,3–34,5) |
-| SVO com regras | 171 | 117 | 54 | 119 | 68,4 | 49,6 | 57,5 (50,5–63,6) |
-| SVO + LLM | 203 | 189 | 14 | 47 | 93,1 | 80,1 | **86,1** (81,5–90,0) |
+| SVO sem regras | 80 | 45 | 35 | 201 | 56,2 | 18,3 | 27,6 |
+| SVO com regras | 170 | 118 | 52 | 129 | 69,4 | 47,6 | 56,4 (49,5–62,6) |
+| SVO + LLM | 234 | 222 | 12 | 25 | 94,9 | 89,8 | **92,3** (88,8–94,9) |
 
-As regras somam +29,0 pp e a extração LLM +28,6 pp. O SVO é medido após o filtro prévio (172 triplas, 171 relações distintas) e o SVO + LLM nas 203 triplas finais.
+As regras somam +28,8 pp e a extração LLM +35,8 pp (IC 95% 29,4–42,8, bootstrap pareado por post). O SVO é medido sem os erros do parser (170 triplas) e o SVO + LLM nas 234 triplas finais.
 
-O notebook 04 usa pareamento automático, mais estrito que o julgamento auditado (SVO 52,9; extração LLM 82,0 em 44 posts, fora os usados como exemplo nos prompts).
+O notebook 04 usa pareamento automático, mais estrito que o julgamento auditado: uma relação certa com o nó escrito de outra forma conta como erro.
 
 ### Por que relações se perdem
 
-| SVO (119 perdidas) | n | SVO + LLM (47 perdidas) | n |
+| SVO (129 perdidas) | n | SVO + LLM (25 perdidas) | n |
 |---|---:|---|---:|
-| Parser não ligou sujeito e/ou objeto ao verbo | 54 | Verbo foi ao LLM e a relação não voltou | 25 |
-| Verbo saiu com outro sujeito ou objeto | 36 | Juiz reprovou (6 triplas certas, 3 com nó errado) | 9 |
-| Particípio sem agente não vira passiva | 15 | spaCy não reconheceu o verbo | 7 |
-| spaCy não reconheceu o verbo | 7 | Verbo ficou com outro sujeito ou objeto | 6 |
-| Tripla certa removida por filtro | 7 | | |
+| Parser não ligou sujeito e/ou objeto ao verbo | 65 | Verbo saiu com outro sujeito ou objeto | 8 |
+| Verbo saiu com outro sujeito ou objeto | 36 | Particípio sem agente não vira passiva | 7 |
+| Particípio sem agente não vira passiva | 20 | Verbo foi ao LLM e a relação não voltou | 6 |
+| Tripla certa extraída, mas uma regra da rede a tirou | 7 | Juiz reprovou a tripla certa | 3 |
+| spaCy não reconheceu o verbo | 1 | spaCy não reconheceu o verbo | 1 |
 
-**Limites.** Juízes e revisor são o mesmo modelo e a anotação de partida também é de LLM; a amostra não é cega; falta a conferência humana (planilha `revisao_gold.csv`, segundo anotador e concordância). `validacao_svo.csv` (saída do notebook 01) lista as triplas da amostra, passivas primeiro, para conferir `svo_correto` e `avp_correto`.
+### Qualidade da rede
+
+A rede ideal são as 201 relações do gabarito que passam pelos mesmos filtros da rede. IC 95% por bootstrap por post (2.000 reamostras, como na extração).
+
+| | SVO + regras | SVO + LLM |
+|---|---:|---:|
+| Triplas na rede | 146 | 198 |
+| Certas (corretas + nó diferente) | 104 (71%): 92 + 12 | 188 (95%): 179 + 9 |
+| Erradas (inclui duvidosas) | 42 (29%): 41 + 1 | 10 (5%): 7 + 3 |
+| Precision da rede | 71,2% (62,9–79,5) | 94,9% (91,6–97,5) |
+| Recall (cobertura da rede ideal) | 102 de 201: 50,7% (41,2–59,4) | 188 de 201: 93,5% (88,9–97,1) |
+| F1 da rede | 59,3% (50,8–66,8) | **94,2%** (91,0–96,9) |
+
+O F1 da rede sobe +35,0 pp com o LLM (IC 95% 27,7–43,0, bootstrap pareado por post): os intervalos das duas versões não se sobrepõem.
+
+**Limites.** Juízes e revisor são o mesmo modelo e a anotação de partida também é de LLM; a amostra não é cega; falta a conferência humana (planilha `revisao_gold.csv`, segundo anotador e concordância). Quatro das 10 relações incluídas são outra leitura de uma relação já anotada no mesmo post (`eu`/`nós` em levar café e titular patrimônio; `iniciativa`/`nós` em sensibilizar trade; `[agente implícito]`/`tibério césar` em prestar serviço), o que conta a mesma relação duas vezes no recall. `validacao_svo.csv` (saída do notebook 01) lista as triplas da amostra, passivas primeiro, para conferir `svo_correto` e `avp_correto`.
