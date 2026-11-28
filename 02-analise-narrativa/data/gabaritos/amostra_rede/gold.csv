@@ -80,6 +80,7 @@ post_id,sujeito_no,verbo,objeto_no
 17963385602713214,projeto,valorizar,símbolo
 17969084831113473,nós,formar,turma
 17969084831113473,nós,recuperar,quadro
+17969084831113473,eu,encontrar,conterrâneo
 17996251097202277,[agente implícito],viver,vida
 17996251097202277,dia de finados,lembrar,nós
 17996251097202277,dia de finados,reverenciar,morto
@@ -102,6 +103,7 @@ post_id,sujeito_no,verbo,objeto_no
 18013486526126489,mãe,comprar,material
 18013486526126489,pai,comprar,material
 18013486526126489,responsável,comprar,material
+18013486526126489,estudante,voltar,aula
 18015096767442638,ensiladeira,apoiar,quem
 18015096767442638,equipamento,fortalecer,agricultura
 18015096767442638,máquina,fortalecer,agricultura
@@ -118,6 +120,7 @@ post_id,sujeito_no,verbo,objeto_no
 18018581012117792,mulher,governar,estado
 18019310678073115,[agente implícito],prestar,serviço
 18019310678073115,nós,fortalecer,segurança
+18019310678073115,tibério césar,prestar,serviço
 18022118062494743,[agente implícito],gerar,emprego
 18022118062494743,aporte,triplicar,capacidade
 18022118062494743,eles,fabricar,produto
@@ -146,12 +149,14 @@ post_id,sujeito_no,verbo,objeto_no
 18051237167023725,eu,chamar,mundo
 18051237167023725,quem,percorrer,trecho
 18051237167023725,terminal,melhorar,vida
+18051237167023725,[agente implícito],renovar,terminal
 18052399784037255,desfile,espalhar,orgulho
 18052399784037255,desfile,gerar,emprego
 18052399784037255,desfile,movimentar,economia
 18052399784037255,festival,reforçar,potência
 18052399784037255,nós,fortalecer,quem
 18052399784037255,quem,transformar,trabalho
+18057134905845596,eu,entrar,trend
 18062413153711016,[agente implícito],conhecer,e-metanol
 18062413153711016,[agente implícito],instalar,indústria
 18062413153711016,[agente implícito],usar,e-metanol
@@ -185,7 +190,9 @@ post_id,sujeito_no,verbo,objeto_no
 18083263813357546,nós,levar,café
 18083263813357546,você,comemorar,aniversário
 18083263813357546,você,cuidar,nós
+18083263813357546,eu,levar,café
 18084848554721053,nós,garantir,água
+18084848554721053,nós,levar,água
 18090140590701667,eu,conhecer,desafio
 18090140590701667,eu,transformar,vida
 18090140590701667,eu,viver,realidade
@@ -200,6 +207,7 @@ post_id,sujeito_no,verbo,objeto_no
 18233400547290500,pernambuco,ter,governo
 18252130537201113,pedaço,potencializar,país
 18252130537201113,pernambuco,prometer,bocado
+18252130537201113,nós,celebrar,povo
 18282481117172988,[agente implícito],entregar,cinema são luiz
 18282481117172988,[agente implícito],realizar,trabalho
 18282481117172988,eu,assistir,ainda estou aqui
@@ -222,6 +230,7 @@ post_id,sujeito_no,verbo,objeto_no
 18378906814056572,geração,recontar,história
 18378906814056572,você,fazer,cultura
 18378906814056572,você,representar,nós
+18378906814056572,nós,titular,patrimônio
 18405835216113341,ninguém,parar,mulher
 18405835216113341,nós,construir,tudo
 18434340250019461,nós,anunciar,creche
@@ -235,3 +244,4 @@ post_id,sujeito_no,verbo,objeto_no
 18478919059019476,iniciativa,sensibilizar,trade
 18478919059019476,nós,construir,futuro
 18478919059019476,nós,lançar,edição
+18478919059019476,nós,sensibilizar,trade

@@ -1,0 +1,405 @@
+versao,post_id,sujeito_no,verbo,objeto_no,veredito
+SVO + regras,17969084831113473,orgulho,encontrar,conterrâneo,errada
+SVO + regras,18022118062494743,investimento,posicionar,produto,correta
+SVO + regras,18022118062494743,eles,fabricar,produto,correta
+SVO + regras,18022118062494743,aporte,triplicar,capacidade,correta
+SVO + regras,18022118062494743,nós,ter,emprego,correta
+SVO + regras,18083263813357546,você,comemorar,aniversário,correta
+SVO + regras,18083263813357546,te,desejar,bom,errada
+SVO + regras,18083263813357546,gente,lembrar,momento,no_diferente
+SVO + regras,18083263813357546,gente,lembrar,amor,errada
+SVO + regras,18083263813357546,você,cuidar,gente,no_diferente
+SVO + regras,17918375870732535,ariano suassuna,escolher,são josé do belmonte,correta
+SVO + regras,17918375870732535,eu,agradecer,amigo,no_diferente
+SVO + regras,17918375870732535,eu,agradecer,romonilson mariano,correta
+SVO + regras,18378906814056572,você,representar,nós,correta
+SVO + regras,18378906814056572,poder,recontar,história,errada
+SVO + regras,18068597749413161,ela,ter,ideia,errada
+SVO + regras,18068597749413161,ela,ter,joão,errada
+SVO + regras,18068597749413161,ela,ter,nando,errada
+SVO + regras,18004661065890902,deputado,atender,chamado,correta
+SVO + regras,18004661065890902,deputada,atender,chamado,correta
+SVO + regras,18004661065890902,deputado,aprovar,projeto,correta
+SVO + regras,18004661065890902,deputada,aprovar,projeto,correta
+SVO + regras,18004661065890902,projeto,reduzir,ipva,correta
+SVO + regras,18004661065890902,nós,mudar,pernambuco,correta
+SVO + regras,18252130537201113,chão,potencializar,país,no_diferente
+SVO + regras,18252130537201113,pernambuco,prometer,bocado,correta
+SVO + regras,18252130537201113,miva filho,fazer,registros da missa do vaqueiro,errada
+SVO + regras,17996251097202277,quem,perder,alguém,correta
+SVO + regras,17996251097202277,nós,fazer,corrente,correta
+SVO + regras,17996251097202277,dia de finados,reverenciar,morto,correta
+SVO + regras,17996251097202277,[agente implícito],viver,vida,correta
+SVO + regras,18028590385703561,eu,aproveitar,feriado,correta
+SVO + regras,18028590385703561,eu,proteger,imagem,errada
+SVO + regras,18028590385703561,eu,ganhar,terço,correta
+SVO + regras,18028590385703561,eu,agradecer,carinho,correta
+SVO + regras,18050089237524196,[agente implícito],reiniciar,obra,correta
+SVO + regras,18050089237524196,eu,nao-ver,hora,errada
+SVO + regras,18078845968384786,nós,recolocar,estado,correta
+SVO + regras,18078845968384786,visita,obrigar,pedro,errada
+SVO + regras,18013486526126489,escola,nao-solicitar,item,correta
+SVO + regras,18013486526126489,[agente implícito],turbinar,kit,correta
+SVO + regras,18013486526126489,estudante,receber,material,correta
+SVO + regras,18019310678073115,nós,fortalecer,segurança,correta
+SVO + regras,18018581012117792,mulher,governar,estado,correta
+SVO + regras,18018581012117792,mulher,governar,eu,errada
+SVO + regras,18018581012117792,mulher,governar,@‌priscilakrauseoficial,errada
+SVO + regras,18018581012117792,exemplo,abrir,caminho,correta
+SVO + regras,18018581012117792,[agente implícito],fazer,registro,correta
+SVO + regras,17865934899081078,deus,abençoar,te,no_diferente
+SVO + regras,17865934899081078,deus,iluminar,vida,correta
+SVO + regras,17865934899081078,pernambuco,precisar,mudança,correta
+SVO + regras,17876313345011888,[agente implícito],apresentar,detalhe,correta
+SVO + regras,17955657413648732,nós,anunciar,série,correta
+SVO + regras,17955657413648732,equipe,executar,abril,errada
+SVO + regras,17955657413648732,nós,lançar,edital da caatinga,correta
+SVO + regras,17955657413648732,nós,lançar,recurso,errada
+SVO + regras,17955657413648732,nós,inaugurar,viveiros,no_diferente
+SVO + regras,17955657413648732,nós,inaugurar,dormentes,errada
+SVO + regras,17955657413648732,nós,inaugurar,granito,errada
+SVO + regras,17955657413648732,nós,inaugurar,triunfo,errada
+SVO + regras,17955657413648732,nós,inaugurar,serrita,errada
+SVO + regras,17955657413648732,nós,lançar,ação,correta
+SVO + regras,17955657413648732,nós,investir,r$,no_diferente
+SVO + regras,17955657413648732,nós,levar,gás,correta
+SVO + regras,17955657413648732,nós,possibilitar,fonte,correta
+SVO + regras,17955657413648732,ministério do meio ambiente,iniciar,avaliação,correta
+SVO + regras,17955657413648732,consórcio nordeste,fazer,proposta,correta
+SVO + regras,18434340250019461,nós,inaugurar,açougue,correta
+SVO + regras,18434340250019461,nós,assinar,ordem,correta
+SVO + regras,18434340250019461,nós,anunciar,creche,correta
+SVO + regras,18434340250019461,nós,começar,entrega,errada
+SVO + regras,18434340250019461,nós,mudar,vida,correta
+SVO + regras,18434340250019461,nós,levar,desenvolvimento,correta
+SVO + regras,17845489695220797,nós,costurar,consenso,correta
+SVO + regras,17845489695220797,região metropolitana,haver,ano,errada
+SVO + regras,17845489695220797,nós,virar,problema,errada
+SVO + regras,17845489695220797,proprietário,receber,r$,no_diferente
+SVO + regras,17845489695220797,[agente implícito],propor,vez,errada
+SVO + regras,17845489695220797,integrante,ocupar,muito,no_diferente
+SVO + regras,17845489695220797,integrante,receber,auxílio-moradia,correta
+SVO + regras,17845489695220797,nós,construir,moradia,correta
+SVO + regras,17845489695220797,família,correr,risco,duvidosa
+SVO + regras,17845489695220797,nós,beneficiar,família,correta
+SVO + regras,17845489695220797,nós,transformar,pernambuco,correta
+SVO + regras,18031724660494167,eu,provar,tudo,correta
+SVO + regras,18031724660494167,eu,poder,tudo,errada
+SVO + regras,18031724660494167,eu,nao-ver,hora,errada
+SVO + regras,18062413153711016,nós,assinar,contrato,correta
+SVO + regras,18062413153711016,contrato,oficializar,chegada,correta
+SVO + regras,18062413153711016,[agente implícito],instalar,indústria,correta
+SVO + regras,18062413153711016,ela,gerar,emprego,correta
+SVO + regras,18064146181709771,maternidade,virar,realidade,errada
+SVO + regras,18064146181709771,nós,interiorizar,saúde,correta
+SVO + regras,18064146181709771,nós,garantir,atendimento,correta
+SVO + regras,18064146181709771,equipamento,servir,mulher,correta
+SVO + regras,18064146181709771,equipamento,servir,neném,correta
+SVO + regras,18285950599214606,eles,transformar,vida,correta
+SVO + regras,18285950599214606,eles,promover,desenvolvimento,correta
+SVO + regras,18285950599214606,eles,promover,inclusão,correta
+SVO + regras,18285950599214606,eu,amar,energia,correta
+SVO + regras,18285950599214606,eu,amar,carinho,correta
+SVO + regras,18285950599214606,eu,amar,@amigosdobem,errada
+SVO + regras,18282481117172988,governo do estado,requalificar,população,errada
+SVO + regras,18282481117172988,eu,assistir,filme,no_diferente
+SVO + regras,18282481117172988,lindeza,ficar,equipamento,errada
+SVO + regras,18478919059019476,[agente implícito],implementar,projeto,correta
+SVO + regras,18478919059019476,nós,construir,futuro,correta
+SVO + regras,18015096767442638,quem,fazer,estado,correta
+SVO + regras,17963385602713214,nós,firmar,convênio,correta
+SVO + regras,17963385602713214,projeto,contar,investimento,correta
+SVO + regras,17963385602713214,nós,transformar,presente,correta
+SVO + regras,17963385602713214,nós,cuidar,futuro,correta
+SVO + regras,18051237167023725,terminal integrado de igarassu,sair,papel,errada
+SVO + regras,18051237167023725,[agente implícito],entregar,obra,correta
+SVO + regras,18051237167023725,quem,percorrer,trecho,correta
+SVO + regras,18051237167023725,eu,chamar,mundo,correta
+SVO + regras,18024530774336620,nós,dedicar,dia,correta
+SVO + regras,18024530774336620,nós,fazer,bom,no_diferente
+SVO + regras,18046286054268512,[agente implícito],depositar,salário,correta
+SVO + regras,18076727191735041,eu,perder,eu,errada
+SVO + regras,18076727191735041,coisa,ver,gente,errada
+SVO + regras,18076727191735041,coisa,pular,todo,errada
+SVO + regras,18076727191735041,coisa,festejar,tradição,errada
+SVO + regras,18084848554721053,nós,garantir,água,correta
+SVO + regras,18052399784037255,desfile,movimentar,economia,correta
+SVO + regras,18052399784037255,desfile,gerar,emprego,correta
+SVO + regras,18052399784037255,desfile,espalhar,orgulho,correta
+SVO + regras,18052399784037255,festival,virar,tradição,errada
+SVO + regras,18052399784037255,festival,reforçar,potência,correta
+SVO + regras,18052399784037255,quem,transformar,trabalho,correta
+SVO + regras,18052399784037255,pernambuco,avançar,ponta,errada
+SVO + regras,17903226924214110,edição,bater,recorde,correta
+SVO + regras,17903226924214110,edição,gerar,desenvolvimento,correta
+SVO + regras,17903226924214110,edição,gerar,emprego,correta
+SVO + regras,17903226924214110,edição,gerar,renda,correta
+SVO + regras,17903226924214110,edição,aquecer,turismo,correta
+SVO + regras,17903226924214110,edição,criar,ambiente,correta
+SVO + regras,17903226924214110,nós,colher,fruto,correta
+SVO + regras,17903226924214110,fenearte,movimentar,economia,correta
+SVO + regras,18233400547290500,pernambuco,ter,governo,correta
+SVO + regras,18233400547290500,governo,ter,compromisso,errada
+SVO + regras,18233400547290500,energia,sentir,canto,errada
+SVO + regras,18405835216113341,missão,transformar,vida,errada
+SVO + regras,18090140590701667,eu,conhecer,desafio,correta
+SVO + regras,18090140590701667,eu,viver,realidade,correta
+SVO + regras,18090140590701667,gente,colocar,pernambuco,no_diferente
+SVO + regras,17864000403451949,gente,encerrar,dia,errada
+SVO + regras,17864000403451949,encontro,reunir,representante,correta
+SVO + regras,17864000403451949,construção,colocar,mulher,errada
+SVO + regras,17864000403451949,anúncio,marcar,conferência,correta
+SVO + regras,18080934580743850,estrutura,representar,avanço,correta
+SVO + regras,18080934580743850,gente,representar,avanço,errada
+SVO + regras,18080934580743850,investimento,oferecer,condição,errada
+SVO + regras,18080934580743850,nós,honrar,compromisso,correta
+SVO + regras,18080934580743850,gente,virar,chave,errada
+SVO + regras,18099848767727795,eu,compartilhar,aquele,duvidosa
+SVO + regras,18099848767727795,dia,dedicar,filho,errada
+SVO + regras,18099848767727795,dia,dedicar,filha,errada
+SVO + regras,17905036302258116,nós,nao-tolerar,violência,correta
+SVO + regras,17899451454162352,eu,tratar,assunto,correta
+SVO + regras,17899451454162352,assunto,interessar,pernambuco,correta
+SVO + regras,17899451454162352,nós,estreitar,parceria,correta
+SVO + regras,17899451454162352,nós,ter,confirmação,correta
+SVO + regras,17899451454162352,[agente implícito],fazer,urgência,errada
+SVO + regras,17899451454162352,reunião,fornecer,material,errada
+SVO + regras,17899451454162352,reunião,abrir,horizonte,correta
+SVO + regras,17899451454162352,são paulo,abrir,horizonte,errada
+SVO + regras,17899451454162352,belo horizonte,abrir,horizonte,errada
+SVO + regras,17899451454162352,nós,acompanhar,conclusão,correta
+SVO + regras,17899451454162352,povo,merecer,transformação,correta
+SVO + LLM,18022118062494743,eles,fabricar,produto,correta
+SVO + LLM,18022118062494743,aporte,triplicar,capacidade,correta
+SVO + LLM,18022118062494743,nós,ter,emprego,correta
+SVO + LLM,18083263813357546,você,comemorar,aniversário,correta
+SVO + LLM,18083263813357546,nós,lembrar,momento,correta
+SVO + LLM,18083263813357546,você,cuidar,gente,no_diferente
+SVO + LLM,17918375870732535,ariano suassuna,escolher,são josé do belmonte,correta
+SVO + LLM,17918375870732535,eu,agradecer,romonilson mariano,correta
+SVO + LLM,18378906814056572,você,representar,nós,correta
+SVO + LLM,18004661065890902,deputado,atender,chamado,correta
+SVO + LLM,18004661065890902,deputada,atender,chamado,correta
+SVO + LLM,18004661065890902,deputado,aprovar,projeto,correta
+SVO + LLM,18004661065890902,deputada,aprovar,projeto,correta
+SVO + LLM,18004661065890902,projeto,reduzir,ipva,correta
+SVO + LLM,18004661065890902,nós,mudar,pernambuco,correta
+SVO + LLM,18252130537201113,chão,potencializar,país,no_diferente
+SVO + LLM,17996251097202277,quem,perder,alguém,correta
+SVO + LLM,17996251097202277,nós,fazer,corrente,correta
+SVO + LLM,17996251097202277,dia de finados,reverenciar,morto,correta
+SVO + LLM,17996251097202277,[agente implícito],viver,vida,correta
+SVO + LLM,18028590385703561,eu,aproveitar,feriado,correta
+SVO + LLM,18028590385703561,eu,ganhar,terço,correta
+SVO + LLM,18028590385703561,eu,agradecer,carinho,correta
+SVO + LLM,18050089237524196,[agente implícito],reiniciar,obra,correta
+SVO + LLM,18078845968384786,nós,recolocar,estado,correta
+SVO + LLM,18013486526126489,escola,nao-solicitar,item,correta
+SVO + LLM,18013486526126489,[agente implícito],turbinar,kit,correta
+SVO + LLM,18013486526126489,estudante,receber,material,correta
+SVO + LLM,18019310678073115,nós,fortalecer,segurança,correta
+SVO + LLM,18018581012117792,mulher,governar,estado,correta
+SVO + LLM,18018581012117792,exemplo,abrir,caminho,correta
+SVO + LLM,18018581012117792,[agente implícito],fazer,registro,correta
+SVO + LLM,17865934899081078,deus,abençoar,você,correta
+SVO + LLM,17865934899081078,deus,iluminar,vida,correta
+SVO + LLM,17865934899081078,pernambuco,precisar,mudança,correta
+SVO + LLM,17876313345011888,[agente implícito],apresentar,detalhe,correta
+SVO + LLM,17955657413648732,nós,anunciar,série,correta
+SVO + LLM,17955657413648732,nós,lançar,edital da caatinga,correta
+SVO + LLM,17955657413648732,nós,lançar,ação,correta
+SVO + LLM,17955657413648732,nós,investir,milhão,correta
+SVO + LLM,17955657413648732,nós,levar,gás,correta
+SVO + LLM,17955657413648732,nós,possibilitar,fonte,correta
+SVO + LLM,17955657413648732,ministério do meio ambiente,iniciar,avaliação,correta
+SVO + LLM,17955657413648732,consórcio nordeste,fazer,proposta,correta
+SVO + LLM,18434340250019461,nós,inaugurar,açougue,correta
+SVO + LLM,18434340250019461,nós,assinar,ordem,correta
+SVO + LLM,18434340250019461,nós,anunciar,creche,correta
+SVO + LLM,18434340250019461,nós,começar,entrega,errada
+SVO + LLM,18434340250019461,nós,mudar,vida,correta
+SVO + LLM,18434340250019461,nós,levar,desenvolvimento,correta
+SVO + LLM,17845489695220797,nós,costurar,consenso,correta
+SVO + LLM,17845489695220797,proprietário,receber,mil,correta
+SVO + LLM,17845489695220797,integrante,receber,auxílio-moradia,correta
+SVO + LLM,17845489695220797,nós,construir,moradia,correta
+SVO + LLM,17845489695220797,nós,beneficiar,família,correta
+SVO + LLM,17845489695220797,nós,transformar,pernambuco,correta
+SVO + LLM,18031724660494167,eu,provar,tudo,correta
+SVO + LLM,18062413153711016,nós,assinar,contrato,correta
+SVO + LLM,18062413153711016,contrato,oficializar,chegada,correta
+SVO + LLM,18062413153711016,[agente implícito],instalar,indústria,correta
+SVO + LLM,18062413153711016,ela,gerar,emprego,correta
+SVO + LLM,18064146181709771,nós,interiorizar,saúde,correta
+SVO + LLM,18064146181709771,nós,garantir,atendimento,correta
+SVO + LLM,18064146181709771,equipamento,servir,mulher,correta
+SVO + LLM,18064146181709771,equipamento,servir,neném,correta
+SVO + LLM,18285950599214606,eles,transformar,vida,correta
+SVO + LLM,18285950599214606,eles,promover,desenvolvimento,correta
+SVO + LLM,18285950599214606,eles,promover,inclusão,correta
+SVO + LLM,18285950599214606,eu,amar,energia,correta
+SVO + LLM,18285950599214606,eu,amar,carinho,correta
+SVO + LLM,18282481117172988,eu,assistir,filme,no_diferente
+SVO + LLM,18478919059019476,[agente implícito],implementar,projeto,correta
+SVO + LLM,18478919059019476,nós,construir,futuro,correta
+SVO + LLM,18015096767442638,quem,fazer,estado,correta
+SVO + LLM,17963385602713214,nós,firmar,convênio,correta
+SVO + LLM,17963385602713214,projeto,contar,investimento,correta
+SVO + LLM,17963385602713214,nós,transformar,presente,correta
+SVO + LLM,17963385602713214,nós,cuidar,futuro,correta
+SVO + LLM,18051237167023725,[agente implícito],entregar,obra,correta
+SVO + LLM,18051237167023725,quem,percorrer,trecho,correta
+SVO + LLM,18051237167023725,eu,chamar,mundo,correta
+SVO + LLM,18024530774336620,nós,dedicar,dia,correta
+SVO + LLM,18024530774336620,nós,fazer,bom,no_diferente
+SVO + LLM,18046286054268512,[agente implícito],depositar,salário,correta
+SVO + LLM,18084848554721053,nós,garantir,água,correta
+SVO + LLM,18052399784037255,desfile,movimentar,economia,correta
+SVO + LLM,18052399784037255,desfile,gerar,emprego,correta
+SVO + LLM,18052399784037255,desfile,espalhar,orgulho,correta
+SVO + LLM,18052399784037255,festival,reforçar,potência,correta
+SVO + LLM,18052399784037255,quem,transformar,trabalho,correta
+SVO + LLM,17903226924214110,edição,bater,recorde,correta
+SVO + LLM,17903226924214110,edição,gerar,desenvolvimento,correta
+SVO + LLM,17903226924214110,edição,gerar,emprego,correta
+SVO + LLM,17903226924214110,edição,gerar,renda,correta
+SVO + LLM,17903226924214110,edição,aquecer,turismo,correta
+SVO + LLM,17903226924214110,edição,criar,ambiente,correta
+SVO + LLM,17903226924214110,nós,colher,fruto,correta
+SVO + LLM,17903226924214110,fenearte,movimentar,economia,correta
+SVO + LLM,18233400547290500,pernambuco,ter,governo,correta
+SVO + LLM,18090140590701667,eu,conhecer,desafio,correta
+SVO + LLM,18090140590701667,eu,viver,realidade,correta
+SVO + LLM,18090140590701667,nós,colocar,pernambuco,correta
+SVO + LLM,17864000403451949,encontro,reunir,representante,correta
+SVO + LLM,17864000403451949,anúncio,marcar,conferência,correta
+SVO + LLM,18080934580743850,estrutura,representar,avanço,correta
+SVO + LLM,18080934580743850,nós,honrar,compromisso,correta
+SVO + LLM,17905036302258116,nós,nao-tolerar,violência,correta
+SVO + LLM,17899451454162352,eu,tratar,assunto,correta
+SVO + LLM,17899451454162352,assunto,interessar,pernambuco,correta
+SVO + LLM,17899451454162352,nós,estreitar,parceria,correta
+SVO + LLM,17899451454162352,nós,ter,confirmação,correta
+SVO + LLM,17899451454162352,reunião,abrir,horizonte,correta
+SVO + LLM,17899451454162352,nós,acompanhar,conclusão,correta
+SVO + LLM,17899451454162352,povo,merecer,transformação,correta
+SVO + LLM,17969084831113473,nós,formar,turma,correta
+SVO + LLM,17969084831113473,nós,recuperar,quadro,correta
+SVO + LLM,18022118062494743,grupo,fazer,aporte,duvidosa
+SVO + LLM,18022118062494743,[agente implícito],gerar,emprego,correta
+SVO + LLM,18083263813357546,eu,levar,café,correta
+SVO + LLM,18083263813357546,eu,abraçar,você,correta
+SVO + LLM,18083263813357546,nós,amar,você,correta
+SVO + LLM,18378906814056572,nós,titular,patrimônio,correta
+SVO + LLM,18378906814056572,eu,garantir,salvaguarda,correta
+SVO + LLM,18378906814056572,geração,contar,história,correta
+SVO + LLM,18068597749413161,eu,ganhar,mimo,correta
+SVO + LLM,18068597749413161,ela,fazer,quadro,correta
+SVO + LLM,18004661065890902,projeto,oferecer,vantagem,correta
+SVO + LLM,18004661065890902,[agente implícito],fazer,promessa,correta
+SVO + LLM,18004661065890902,[agente implícito],cumprir,promessa,correta
+SVO + LLM,17996251097202277,dia de finados,lembrar,nós,correta
+SVO + LLM,18028590385703561,eu,mostrar,gabinete,correta
+SVO + LLM,18028590385703561,eu,deixar,imagem,correta
+SVO + LLM,18028590385703561,aquele,rezar,proteção,correta
+SVO + LLM,18028590385703561,aquele,rezar,sucesso,correta
+SVO + LLM,18078845968384786,eu,receber,@pedrobial,correta
+SVO + LLM,18078845968384786,nós,fazer,trabalho,correta
+SVO + LLM,18063154966484766,nós,visitar,canto,correta
+SVO + LLM,18013486526126489,mãe,comprar,material,correta
+SVO + LLM,18013486526126489,pai,comprar,material,correta
+SVO + LLM,18013486526126489,responsável,comprar,material,correta
+SVO + LLM,18013486526126489,@governope,postar,lista,correta
+SVO + LLM,18013486526126489,@proconpe,postar,lista,correta
+SVO + LLM,18013486526126489,estudante,voltar,aula,correta
+SVO + LLM,18019310678073115,tibério césar,prestar,serviço,correta
+SVO + LLM,17865934899081078,eu,desejar,paz,correta
+SVO + LLM,17865934899081078,eu,desejar,amor,correta
+SVO + LLM,17865934899081078,eu,desejar,felicidade,correta
+SVO + LLM,17865934899081078,nós,fazer,mudança,correta
+SVO + LLM,17955657413648732,nós,regenerar,bioma,correta
+SVO + LLM,17955657413648732,nós,valorizar,bioma,correta
+SVO + LLM,17955657413648732,projeto,transformar,paisagem,correta
+SVO + LLM,18434340250019461,nós,levar,água,correta
+SVO + LLM,18434340250019461,nós,fortalecer,agricultor,correta
+SVO + LLM,18031724660494167,eu,resistir,comidinha,errada
+SVO + LLM,18031724660494167,eu,experimentar,delícia,correta
+SVO + LLM,18031724660494167,cidade,receber,maratona,no_diferente
+SVO + LLM,18326399956145489,eu,ter,encontro,correta
+SVO + LLM,18326399956145489,[agente implícito],buscar,parceria,correta
+SVO + LLM,18326399956145489,parceria,mudar,rumo,correta
+SVO + LLM,18062413153711016,indústria,contar,investimento,correta
+SVO + LLM,18285950599214606,eles,erradicar,fome,correta
+SVO + LLM,18285950599214606,eu,receber,energia,correta
+SVO + LLM,18285950599214606,eu,receber,carinho,correta
+SVO + LLM,18282481117172988,[agente implícito],entregar,cinema são luiz,correta
+SVO + LLM,18282481117172988,[agente implícito],realizar,trabalho,correta
+SVO + LLM,18478919059019476,nós,sensibilizar,trade,correta
+SVO + LLM,18015096767442638,máquina,fortalecer,agricultura,correta
+SVO + LLM,18015096767442638,equipamento,fortalecer,agricultura,correta
+SVO + LLM,18015096767442638,trator,apoiar,quem,correta
+SVO + LLM,18015096767442638,roçadeira,apoiar,quem,correta
+SVO + LLM,18015096767442638,ensiladeira,apoiar,quem,correta
+SVO + LLM,17963385602713214,[agente implícito],assumir,compromisso,correta
+SVO + LLM,17963385602713214,[agente implícito],cumprir,compromisso,correta
+SVO + LLM,17963385602713214,projeto,valorizar,símbolo,correta
+SVO + LLM,18046286054268512,nós,cumprir,calendário,correta
+SVO + LLM,18046286054268512,nós,reafirmar,compromisso,correta
+SVO + LLM,18046286054268512,nós,valorizar,servidor,correta
+SVO + LLM,18046286054268512,nós,valorizar,pensionista,no_diferente
+SVO + LLM,18084848554721053,nós,levar,água,correta
+SVO + LLM,18052399784037255,nós,fortalecer,quem,correta
+SVO + LLM,18018040340553375,prevenção,proteger,vida,errada
+SVO + LLM,18233400547290500,governo,fazer,transformação,correta
+SVO + LLM,18090140590701667,eu,transformar,vida,correta
+SVO + LLM,17864000403451949,representante,debater,proposta,correta
+SVO + LLM,17864000403451949,representante,definir,prioridade,correta
+SVO + LLM,18080934580743850,nós,inaugurar,centro,correta
+SVO + LLM,18080934580743850,nós,entregar,equipamento,correta
+SVO + LLM,18080934580743850,nós,proporcionar,condição,correta
+SVO + LLM,18195214513319831,nós,colocar,ar-condicionado,correta
+SVO + LLM,18195214513319831,nós,garantir,conforto,correta
+SVO + LLM,18099848767727795,eu,receber,premiação,correta
+SVO + LLM,17899451454162352,governo,colocar,metrô do recife,correta
+SVO + LLM,17899451454162352,nós,modernizar,metrô do recife,correta
+SVO + LLM,17899451454162352,nós,melhorar,serviço,correta
+SVO + LLM,17899451454162352,nós,fazer,transformação,correta
+SVO + LLM,17969084831113473,eu,encontrar,conterrâneo,correta
+SVO + LLM,18022118062494743,grupo,posicionar,produto,no_diferente
+SVO + LLM,18083263813357546,eu,desejar,bom,no_diferente
+SVO + LLM,18378906814056572,geração,recontar,história,correta
+SVO + LLM,18028590385703561,imagem,proteger,nós,correta
+SVO + LLM,17955657413648732,equipe,executar,ação,correta
+SVO + LLM,17955657413648732,nós,inaugurar,viveiro,correta
+SVO + LLM,17845489695220797,[agente implícito],propor,mil,duvidosa
+SVO + LLM,17845489695220797,integrante,ocupar,apartamento,correta
+SVO + LLM,18282481117172988,governo do estado,requalificar,cinema são luiz,correta
+SVO + LLM,18076727191735041,gente,festejar,tradição,correta
+SVO + LLM,18233400547290500,eu,sentir,energia,correta
+SVO + LLM,17864000403451949,eu,encerrar,dia,correta
+SVO + LLM,17864000403451949,política,colocar,mulher,correta
+SVO + LLM,18080934580743850,corporação,oferecer,condição,correta
+SVO + LLM,17899451454162352,[agente implícito],fazer,investimento,correta
+SVO + LLM,17899451454162352,crrc,fornecer,material,correta
+SVO + LLM,18018581012117792,gênero,discriminar,mulher,errada
+SVO + LLM,18015096767442638,nós,apoiar,quem,errada
+SVO + LLM,18051237167023725,nós,melhorar,vida,errada
+SVO + LLM,18083263813357546,eu,ter,você,errada
+SVO + LLM,17918375870732535,governadora,participar,festa,correta
+SVO + LLM,17918375870732535,governador,participar,festa,correta
+SVO + LLM,18378906814056572,você,fazer,cultura,correta
+SVO + LLM,18252130537201113,nós,celebrar,povo,correta
+SVO + LLM,18063154966484766,nós,ver,felicidade,correta
+SVO + LLM,17876313345011888,nós,construir,futuro,duvidosa
+SVO + LLM,18326399956145489,eu,lembrar,encontro,correta
+SVO + LLM,18062413153711016,[agente implícito],usar,e-metanol,correta
+SVO + LLM,18478919059019476,nós,lançar,projeto praia legal,no_diferente
+SVO + LLM,18051237167023725,[agente implícito],renovar,terminal,correta
+SVO + LLM,18057134905845596,eu,entrar,trend,correta
+SVO + LLM,17903226924214110,economia,chegar,milhão,correta
+SVO + LLM,17903226924214110,economia,superar,número,correta
+SVO + LLM,18233400547290500,governo,olhar,povo,duvidosa
+SVO + LLM,18080934580743850,nós,dar,prioridade,errada
+SVO + LLM,17905036302258116,[agente implícito],prender,policial,correta
+SVO + LLM,17899451454162352,nós,apresentar,urgência,correta
+SVO + LLM,17899451454162352,[agente implícito],prestar,serviço,correta
