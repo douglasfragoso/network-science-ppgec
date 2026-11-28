@@ -149,6 +149,14 @@ h3 { margin: 18px 0 6px; font: 500 .76rem var(--mono); letter-spacing: .06em; te
 .posts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .posts li { font: 400 .74rem var(--mono); color: var(--muted); border: 1px solid var(--border); padding: 0 5px; }
 .marcas { font-size: .84rem; color: var(--muted); margin: 12px 0 0; }
+.trechos { margin: 0; padding: 0; list-style: none; }
+.trechos li { padding: 10px 0 9px; border-top: 1px solid var(--line); }
+.trechos li:first-child { border-top: 0; padding-top: 4px; }
+.trechos blockquote { margin: 0; font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+.trechos cite { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font: 400 12px/1.5 var(--mono); font-style: normal; color: var(--faint); }
+.trechos cite .v { color: var(--muted); }
+.mais-trechos { margin-top: 4px; padding: 6px 0; font: 400 12px var(--mono); color: var(--muted); transition: color .15s ease-out; }
+.mais-trechos:hover { color: var(--ink); }
 
 .catalogo-cab, .catalogo button {
   display: grid; grid-template-columns: minmax(0,1fr) 52px 64px; gap: 12px; align-items: center;
@@ -482,7 +490,7 @@ const DADOS = /*__DADOS__*/;
     const box = $("#detalhe");
     box.replaceChildren();
     box.classList.remove("entra"); void box.offsetWidth; box.classList.add("entra");
-    if (!sel) { box.append(el("p", "vazio", "Clique num nó ou numa aresta, ou escolha um nó na lista, para ver as relações e os posts de origem.")); return; }
+    if (!sel) { box.append(el("p", "vazio", "Clique num nó ou numa aresta, ou escolha um nó na lista, para ver as relações e as sentenças de origem.")); return; }
     if (sel.tipo === "no") {
       const n = nosPorId.get(sel.id);
       const saem = DADOS.edges.filter((e) => e.from === n.id).sort((a, b) => b.peso - a.peso);
@@ -506,8 +514,28 @@ const DADOS = /*__DADOS__*/;
       if (e.passiva) marcas.push(`${e.passiva} na voz passiva`);
       if (e.negacao) marcas.push(`${e.negacao} com negação`);
       if (marcas.length) box.append(el("p", "marcas", marcas.join(" · ")));
-      box.append(el("h3", null, "Posts de origem"));
-      const ul = el("ul", "posts"); e.posts.forEach((p) => ul.append(el("li", null, p))); box.append(ul);
+      const trechos = e.trechos || [];
+      if (trechos.length) {
+        box.append(el("h3", null, `Sentenças de origem · ${trechos.length}`));
+        const ul = el("ul", "trechos"), PASSO = 8;
+        const item = ([texto, post, verbos]) => {
+          const li = el("li"), q = el("blockquote", null, texto), c = el("cite");
+          c.append(el("span", null, "post " + post), el("span", "v", verbos.join(" · ")));
+          li.append(q, c); return li;
+        };
+        let n = 0;
+        const mais = el("button", "mais-trechos"); mais.type = "button";
+        const mostrar = () => {
+          trechos.slice(n, n + PASSO).forEach((t) => ul.append(item(t))); n = Math.min(n + PASSO, trechos.length);
+          if (n < trechos.length) mais.textContent = `Mostrar mais ${Math.min(PASSO, trechos.length - n)} de ${trechos.length - n} restantes`;
+          else mais.remove();
+        };
+        mais.onclick = mostrar;
+        box.append(ul, mais); mostrar();
+      } else {
+        box.append(el("h3", null, "Posts de origem"));
+        const ul = el("ul", "posts"); e.posts.forEach((p) => ul.append(el("li", null, p))); box.append(ul);
+      }
       const ir = el("ul", "lista"); ir.style.marginTop = "16px";
       for (const id of [e.from, e.to]) {
         const li = el("li"), bt = el("button"); bt.type = "button";

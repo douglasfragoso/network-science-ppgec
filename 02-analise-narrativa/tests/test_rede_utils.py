@@ -128,10 +128,10 @@ def test_rotulo_traz_todos_os_verbos_do_par_por_frequencia():
 
 def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     MG = nx.MultiDiGraph()
-    MG.add_edge("persona:raquellyra", "escola", verbo="entregar", post_id="111")
-    MG.add_edge("persona:raquellyra", "escola", verbo="entregar", post_id="222")
-    MG.add_edge("persona:raquellyra", "escola", verbo="reformar", post_id="111")
-    MG.add_edge("governo", "hospital", verbo="nao-fechar", post_id="333")
+    MG.add_edge("persona:raquellyra", "escola", verbo="entregar", post_id="111", sentenca="Entreguei a escola.")
+    MG.add_edge("persona:raquellyra", "escola", verbo="entregar", post_id="222", sentenca="  ")
+    MG.add_edge("persona:raquellyra", "escola", verbo="reformar", post_id="111", sentenca="Entreguei a escola.")
+    MG.add_edge("governo", "hospital", verbo="nao-fechar", post_id="333", sentenca="x" * 400)
     G = nx.DiGraph()
     G.add_edge("persona:raquellyra", "escola", peso=3, rotulo="entregar - reformar")
     G.add_edge("governo", "hospital", peso=1, rotulo="nao-fechar")
@@ -146,12 +146,16 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     aresta = next(e for e in dados["edges"] if e["to"] == "escola")
     assert aresta["verbos"] == [["entregar", 2], ["reformar", 1]]
     assert aresta["peso"] == 3 and aresta["posts"] == ["111", "222"]
+    # um trecho por sentenca distinta (verbos da mesma sentenca juntos); sentenca vazia nao vira trecho
+    assert aresta["trechos"] == [["Entreguei a escola.", "111", ["entregar", "reformar"]]]
+    longo = next(e for e in dados["edges"] if e["to"] == "hospital")["trechos"][0][0]
+    assert len(longo) == ru.TRECHO_MAX and longo.endswith("…")
     persona = next(n for n in dados["nodes"] if n["id"] == "persona:raquellyra")
     assert persona["saida"] == 3 and persona["entrada"] == 0
     assert dados["meta"] | {"rodada": None} == {"rodada": None, "seed": 42, "nos": 4, "pares": 2,
                                                 "triplas": 4, "posts": 3}
     html = destino.read_text(encoding="utf-8")
-    assert "reformar" in html and "persona:raquellyra" in html
+    assert "reformar" in html and "persona:raquellyra" in html and "Entreguei a escola." in html
     # o vis-network vai embutido: abre sem internet
     assert "new vis.Network" in html and "vis.DataSet" in html and "/*__" not in html
     assert "cdnjs.cloudflare.com" not in html and "unpkg.com" not in html
@@ -188,6 +192,7 @@ def test_montar_rede_agrega_peso_corta_min_frequencia_e_mantem_mg_igual_a_g():
     assert "que" not in G
     assert len(df_rede) == 3
     assert set(MG.edges()) == set(G.edges())
+    assert {d["sentenca"] for *_, d in MG.edges(data=True)} == {"frase 1", "frase 2", "frase 3"}
 
     MG2, G2, _ = ru.montar_rede(_triplas_de_mao(), dict(CFG_REDE, min_frequencia=2), "post_id")
     assert list(G2.edges()) == [("persona:raquellyra", "escola")]

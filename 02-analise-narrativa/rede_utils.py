@@ -131,8 +131,10 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
 
     MG = nx.MultiDiGraph()
     for r in df_rede.itertuples(index=False):
+        sentenca = getattr(r, "sentenca", "")
         MG.add_edge(getattr(r, suj), getattr(r, obj), verbo=r.verbo_negado, post_id=str(getattr(r, id_col)),
-                    voz_passiva=str(r.voz_passiva) == "True", negacao=str(r.negacao) == "True")
+                    voz_passiva=str(r.voz_passiva) == "True", negacao=str(r.negacao) == "True",
+                    sentenca=sentenca if isinstance(sentenca, str) else "")
     G = nx.DiGraph()
     for u, v, d in MG.edges(data=True):
         if G.has_edge(u, v):
@@ -162,19 +164,32 @@ def rotulo_verbos(contagem: Mapping[str, int]) -> str:
 
 
 _TEMPLATE_REDE = Path(__file__).parent / "templates" / "rede_interativa.html"
+TRECHO_MAX = 280  # caracteres da sentença mostrada no painel da aresta
+
+
+def _trecho(texto: str) -> str:
+    texto = " ".join(texto.split())
+    return texto if len(texto) <= TRECHO_MAX else texto[:TRECHO_MAX - 1].rstrip() + "…"
 
 
 def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float],
                           rodada: str = "", seed: int = 42) -> dict:
     """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
-    como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso e os posts
-    de origem tirados de `MG` (uma aresta por tripla)."""
+    como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso, os posts
+    de origem e os trechos (`[sentença, post_id, verbos]`, uma entrada por sentença distinta, cortada
+    em `TRECHO_MAX`) tirados de `MG` (uma aresta por tripla)."""
     verbos, posts = defaultdict(lambda: defaultdict(int)), defaultdict(set)
+    trechos = defaultdict(dict)  # par -> {(post_id, sentenca): verbos}, na ordem em que aparecem
     passiva, negacao = defaultdict(int), defaultdict(int)
     saida, entrada = defaultdict(int), defaultdict(int)
     for u, v, d in MG.edges(data=True):
         verbos[(u, v)][d["verbo"]] += 1
         posts[(u, v)].add(str(d["post_id"]))
+        sentenca = (d.get("sentenca") or "").strip()
+        if sentenca:
+            vs = trechos[(u, v)].setdefault((str(d["post_id"]), sentenca), [])
+            if d["verbo"] not in vs:
+                vs.append(d["verbo"])
         passiva[(u, v)] += bool(d.get("voz_passiva", False))
         negacao[(u, v)] += bool(d.get("negacao", False))
         saida[u] += 1
@@ -186,7 +201,8 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
         contagem = sorted(verbos[(u, v)].items(), key=lambda item: (-item[1], item[0]))
         arestas.append({"id": f"a{i}", "from": str(u), "to": str(v), "peso": int(d["peso"]),
                         "verbos": [[k, c] for k, c in contagem], "posts": sorted(posts[(u, v)]),
-                        "passiva": passiva[(u, v)], "negacao": negacao[(u, v)]})
+                        "passiva": passiva[(u, v)], "negacao": negacao[(u, v)],
+                        "trechos": [[_trecho(t), pid, sorted(vs)] for (pid, t), vs in trechos[(u, v)].items()]})
     meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
             "triplas": MG.number_of_edges(),
             "posts": len({str(d["post_id"]) for _, _, d in MG.edges(data=True)})}
@@ -196,8 +212,8 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
 def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
                     seed: int = 42) -> dict:
     """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca e, ao clicar num nó
-    ou numa aresta, as relações, os verbos, o peso e os posts de origem. `G` = DiGraph agregado (peso);
-    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id). Tamanho do nó pela raiz do grau
+    ou numa aresta, as relações, os verbos, o peso, os posts e as sentenças de origem. `G` = DiGraph agregado (peso);
+    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca). Tamanho do nó pela raiz do grau
     ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
     embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
     rede, cai na fonte do sistema. Devolve os dados gravados na página."""
