@@ -71,6 +71,8 @@ A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla apr
 
 ## Rede (SVO + LLM)
 
+**Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, cópia do `rede_interativa.html` da rodada de referência).
+
 198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
 
 A densidade (arestas ÷ arestas possíveis) é calculada no notebook 03, mas não é usada na comparação: numa rede esparsa ela cai com o número de nós (0,0060 no SVO e 0,0055 no SVO + LLM, que tem mais arestas) e não diz nada sobre a estrela. A forma aparece nos componentes: sem a persona, a rede se parte em 28 componentes nas duas versões, o maior com 31 nós (SVO) e 30 (SVO + LLM).
