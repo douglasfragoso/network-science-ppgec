@@ -73,7 +73,7 @@ avaliacao:
 # Extracao LLM (notebook 02 e pipeline_llm.py)
 extracao_llm:
   modo: nuvem                        # nuvem (API do Ollama, chave em OLLAMA_API_KEY) ou local (daemon do Ollama)
-  modelo: gemma4:31b@think           # vale para todas as etapas; @think liga o raciocinio, sem sufixo vai desligado
+  modelo: gemma4:31b@think           # vale para todas as etapas, menos a de recaptura_local; @think liga o raciocinio, sem sufixo vai desligado
   extrator: null                     # null = modo:modelo; ou uma especificacao so para recaptura e corretor
   juiz: null                         # null = modo:modelo
   recaptura_local: ollama:svo-recaptura-qwen2b:v1   # 1a recaptura no Qwen 2B treinado, no Ollama desta maquina, sem gasto de API; null = extrator
