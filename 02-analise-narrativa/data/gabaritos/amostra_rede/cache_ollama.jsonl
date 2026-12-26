@@ -1414,3 +1414,19 @@
 {"chave": "e3a31164e6a9c89301f4cd3bc8879ee4f0d4c5f0831f342231c01717bdbe5ffb", "resposta": "NENHUMA"}
 {"chave": "2451fcaf72751412a77e6b7d2e1f49b6a66296d3672d84ab74a5718293d60b42", "resposta": "NENHUMA"}
 {"chave": "0390294d041f80e14584f5793a0a1b39595e5f8bbe53e4bd4751530424fcf328", "resposta": "NENHUMA"}
+{"chave": "120a3a570dd60249f9524f222068feda63418371b4b916b4ea199b8340c7cebd", "resposta": "FAIL: 'início previsto' é particípio que apenas qualifica, sem ação."}
+{"chave": "538d6719879f9dd0becd2a1a71971ddc76f2f4bbdd00a9035658b2cfcc96d8a4", "resposta": "DESCARTAR"}
+{"chave": "d21870f9038dce6e57a79ab7995327b664c9a3bd0226da7d1dd8b4769bb00dff", "resposta": "(anúncio; reafirmar; compromisso)"}
+{"chave": "c14041f0402113180c2bb3477495b675c39de7b88164a8f57ad09752acd69ddc", "resposta": "NENHUMA"}
+{"chave": "c148bdeef380ed2b0a67f069fb18e43166487d56cdc43441460a83548273c4ad", "resposta": "(eu; ter; você)"}
+{"chave": "0bf98ab98513a9107af876fb97fa8e499545193451de349b6ecdf00966c835c3", "resposta": "NENHUMA"}
+{"chave": "602fc20090199af90010b99aa4aaf376b2a15b52b3e98a6744360369ef0aa7b7", "resposta": "(eu; abraçar; você)\n(eu; levar; café)"}
+{"chave": "63a64a192346736f70cab0b3aac434716d64c67dedf2e327ff67dd4c51b076fa", "resposta": "([agente implícito]; assumir; compromisso)\n([agente implícito]; cumprir; compromisso)"}
+{"chave": "320eec983f44f2a9e2de21a1c39459133fdd21e8b95479ded799658751593a1f", "resposta": "(nós; dar; início)"}
+{"chave": "870baf704427647143191938f55492c77f72860f5c6df7bbdd31cefb2eee3ae7", "resposta": "([agente implícito]; prever; início)\n(projeto; valorizar; símbolo)"}
+{"chave": "9cd626d7eae24d1c6285ca8b24b419628c2d61b87a291ea19e06ab2ee40d2897", "resposta": "NENHUMA"}
+{"chave": "0aa5999d9edcb185202b107c5e15502fa5a9a233ddca27bc9f814be41d40af91", "resposta": "NENHUMA"}
+{"chave": "becb3a4f50482436d442892f53921ce5d3f79d328ae19fd4c6075c4e22a6673b", "resposta": "(prevenção; proteger; vida)"}
+{"chave": "9f87b56720e69a3ea8164f42ecb0561ddaf6736325811316b2f6e323526d6d10", "resposta": "NENHUMA"}
+{"chave": "ecc3e09eca5a9bfde7c56ea6f1f104eed253a2f4d8556ac4202af30170b8b5df", "resposta": "(representante; debater; proposta)\n(representante; definir; prioridade)"}
+{"chave": "d3dd96e064c78f4bff114efbb78c51ebfdc3b2b555213f137738715486fd47dd", "resposta": "(conferência; reafirmar; compromisso)"}

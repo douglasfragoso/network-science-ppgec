@@ -36,11 +36,15 @@ Corpus → Pré-processamento → Extração SVO (spaCy + regras) → Filtros da
 O LLM só acrescenta etapas entre a extração SVO e os filtros da rede; as demais são as mesmas.
 
 ```text
-Corpus → Pré-processamento → Extração SVO → Regras da rede (erros do parser) → Recaptura LLM
-       → Ajustes e regras → Juiz LLM → Corretor LLM → Filtros da rede → Rede
+Corpus → Pré-processamento → Extração SVO → Regras da rede (erros do parser)
+       → 1ª recaptura: Qwen 2B + LoRA, nesta máquina
+       → Juiz: Gemma 4 31B, nas triplas do SVO e nas do Qwen
+       → Corretor: Gemma 4 31B, nas reprovadas
+       → 2ª recaptura: Gemma 4 31B, nos verbos ainda sem tripla aprovada
+       → Filtros da rede → Rede
 ```
 
-As regras de erro do parser são aplicadas antes do LLM para escolher onde ele recaptura: as sentenças com verbo sem tripla aproveitada vão à recaptura, e o juiz avalia as triplas aproveitadas do SVO e as corrigidas. As recapturadas entram só com os ajustes e as regras.
+As regras de erro do parser são aplicadas antes do LLM para escolher onde ele recaptura: vão à recaptura as sentenças com verbo sem tripla aproveitada. As triplas corrigidas e as da segunda recaptura entram sem passar pelo juiz, só com os ajustes e as regras de código.
 
 | Passo | Notebook ou módulo | Entrada → saída |
 |---|---|---|
@@ -69,26 +73,43 @@ A avaliação mede a extração antes dos filtros da rede: 24 triplas do SVO (14
 
 A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla aproveitada, uma sentença por chamada, com a frase anterior como contexto e a lista dos verbos a recuperar. As triplas que saíram como erro do parser não são julgadas.
 
-### Opções que reduzem as chamadas
+### Opções da extração com LLM
 
 Ficam em `extracao_llm`, no `params.yaml`:
 
 | Opção | Padrão | Efeito |
 |---|---|---|
+| `recaptura_local` | `ollama:svo-recaptura-qwen2b:v1` | Modelo da primeira recaptura, no Ollama desta máquina. `null` = o Gemma da nuvem |
+| `juiz_na_recaptura` | `true` | O juiz lê as triplas da primeira recaptura. `false` = elas entram direto |
+| `juiz_na_segunda_recaptura` | `false` | O juiz lê as triplas da segunda recaptura |
+| `conferir_corrigidas` | `false` | A tripla corrigida volta ao juiz, em até 2 rodadas |
 | `fila_exige_nome` | `true` | Sentença sem substantivo, nome próprio, pronome ou numeral não vai à recaptura |
 | `verbos_fora_da_fila` | ligação, `ir`, `vir`, `acontecer`, `poder`, `dever` | Sentença em que todos os verbos a recuperar estão na lista não vai à recaptura |
 | `corretor_ignora_motivos` | locução, bordão, crédito, legenda... | Tripla reprovada por motivo sem conserto não vai ao corretor |
-| `juiz_nas_recapturas` | `false` | As triplas das duas recapturas entram sem juiz, marcadas com `juiz_resposta = sem juiz` |
 
-Com o padrão, a amostra pede 489 respostas ao LLM (143 de 272 sentenças na fila). No pareamento automático, saem 245 triplas, com precisão de 87,3, recall de 87,0 e F1 de 87,2; a rodada de referência, com 234 triplas, tem F1 de 88,8. As duas primeiras opções e a do corretor não mudam nenhuma das 234 triplas da rodada de referência. Sem juiz nas recapturas, a precisão cai, e parte dos erros inverte o sentido da frase: `(nós; desmatar; caatinga)` sai de um trecho que fala em deixar de desmatar.
+**Ligar ou desligar o juiz do Qwen:** mude `juiz_na_recaptura`, ou use `--juiz-na-recaptura` e `--no-juiz-na-recaptura` na linha de comando. O notebook 02 mostra qual está valendo. O gasto e o F1 de cada forma estão em [Gasto e qualidade](#gasto-e-qualidade).
 
-**A rodada de referência usa o juiz em todas as triplas e nenhum desses cortes** (`juiz_nas_recapturas: true`, `fila_exige_nome: false` e as duas listas vazias). Os resultados auditados deste README, inclusive o F1 de 92,3%, valem para ela, não para a configuração padrão.
+A tripla que entra sem juiz fica marcada com `juiz_resposta = sem juiz`.
+
+**A rodada publicada, com F1 de 92,3%, usa o Gemma em todas as etapas, o juiz em todas as triplas e nenhum corte** (`recaptura_local: null`, as três opções do juiz em `true`, `fila_exige_nome: false` e as duas listas vazias). Os números das seções de rede e de validação deste README são dela.
+
+### Modelo local da recaptura
+
+O Qwen 2B treinado roda no [Ollama](https://ollama.com) com o nome `svo-recaptura-qwen2b:v1`. O arquivo tem 2 GB e **não está neste repositório**. Com a pasta do modelo exportado (`Modelfile` e `recaptura-q8_0.gguf`):
+
+```bash
+ollama create svo-recaptura-qwen2b:v1 -f Modelfile
+```
+
+O notebook 00 confere se o modelo responde. Se o Ollama estiver fechado ou sem o modelo, a extração para com um aviso, em vez de trocar de modelo sozinha. Sem o arquivo, use `recaptura_local: null`: a recaptura volta ao Gemma e passa a gastar API. As respostas da amostra de 50 posts estão no cache versionado, então ela roda mesmo sem o modelo.
+
+O modelo usa o próprio prompt, `configs/prompts/recaptura_local.md`, que é o texto do treino. Mudar esse texto exige treinar de novo.
 
 ## Rede (SVO + LLM)
 
 **Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, cópia do `rede_interativa.html` da rodada de referência).
 
-A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. Com as triplas por regras dos 2.617 posts (2.156 nós), ela abre em 1,4 s; com o navegador calculando as posições, levava 17 s. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
 
 198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
 
@@ -126,7 +147,7 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
 ## Execução
 
 1. `01-preprocessing/notebooks/01_preprocessing.ipynb` — Restart & Run All.
-2. `02-analise-narrativa/notebooks/00_setup.ipynb` — verificação do ambiente.
+2. `02-analise-narrativa/notebooks/00_setup.ipynb` — verificação do ambiente e do modelo local.
 3. `02-analise-narrativa/notebooks/01_extracao_svo.ipynb` — a amostra é definida em `02-analise-narrativa/configs/params.yaml`:
    ```yaml
    amostra:
@@ -137,11 +158,86 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
      extracao_llm: true            # false = a rede usa só as triplas do SVO
    ```
    Os resultados deste README são os da rodada de referência em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259` (SVO) e `..._llm_20261126_233110` (SVO + LLM).
-4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A rodada de referência fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min; a configuração padrão pede 489. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina.**
+4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A primeira recaptura roda no Qwen, nesta máquina ([Modelo local da recaptura](#modelo-local-da-recaptura)). Nos 50 posts, a configuração padrão pede 446 respostas à API, cerca de 9 por post; a rodada publicada fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina** no juiz, no corretor e na segunda recaptura.
 5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO.
-6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
+6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. Compara a versão publicada com a configuração padrão, com o juiz do Qwen ligado e desligado. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
 
 Testes: `cd 02-analise-narrativa && ../.venv/Scripts/python -m pytest tests -q`.
+
+## Gasto e qualidade
+
+Projeção para o corpus completo da Raquel Lyra (2.617 posts), a partir dos 45 posts da medida. O F1 é o auditado, nesses mesmos 45 posts.
+
+| | spaCy + Gemma 4 31B, sem cortes | spaCy + Gemma 4 31B, com cortes | **spaCy + Qwen 2B + LoRA + Gemma 4 31B (padrão)** | O mesmo, sem o juiz no Qwen |
+|---|---:|---:|---:|---:|
+| Custo | US$ 30 | US$ 22 | **US$ 19 (−37%)** | US$ 14 (−53%) |
+| Consultas ao Gemma | 37.300 | 26.900 | **24.400** | 17.700 |
+| Tokens de entrada | 140 milhões | 104 milhões | 86 milhões | 64 milhões |
+| Tokens de saída | 26 milhões | 18,5 milhões | 17,5 milhões | 12,5 milhões |
+| Tempo de Gemma | cerca de 7 h | cerca de 5 h | cerca de 4,5 h | cerca de 3,3 h |
+| Consultas nos 45 posts | 641 | 462 | 419 | 304 |
+| Custo nos 45 posts | US$ 0,52 | US$ 0,38 | US$ 0,33 | US$ 0,24 |
+| Precisão | 95,0 | 91,3 | 91,6 | 84,9 |
+| Recall | 90,0 | 90,5 | 88,3 | 86,6 |
+| **F1 auditado** (IC 95%) | **92,5** | 90,9 | **89,9** (86,9–92,6) | 85,7 (81,3–89,6) |
+
+- **Quem poupa:** a maior parte da economia vem dos cortes (`fila_exige_nome`, `verbos_fora_da_fila`, `corretor_ignora_motivos` e o juiz fora das recapturas). O Qwen tira da nuvem a primeira recaptura, mas o juiz passa a ler as triplas dele.
+- **Quanto se perde:** contra a rodada publicada, o padrão perde 2,3 pontos de F1 (IC 95% 0,2 a 4,7). Desligar o juiz do Qwen custa mais 4,2 (1,6 a 7,2).
+- **Triplas sem veredito:** 5 no padrão e 9 sem o juiz do Qwen, contadas como erro.
+- **92,3 e 92,5:** a rodada publicada tem F1 de 92,3 nos 47 posts e também nestes 45. O 92,5 é a mesma configuração refeita com o código atual, que extrai triplas um pouco diferentes.
+- **De onde vem o custo:** preço do [Gemma 4 31B no Ollama](https://ollama.com/library/gemma4:31b-cloud) em 26/12/2026, US$ 0,14 por milhão de tokens de entrada e US$ 0,40 de saída. É estimativa: os tokens vêm da média das consultas pagas, supõe-se que o raciocínio é cobrado como saída, e o desconto de cache do Ollama não entra. O tempo supõe 3 consultas simultâneas.
+- **Tempo do Qwen:** cerca de meia hora para as 7.800 frases do corpus completo, numa GPU de 4 GB, sem custo de API.
+
+## Como o Qwen foi treinado
+
+| Item | Valor |
+|---|---|
+| Modelo base | [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) (Apache 2.0), carregado em 4 bits |
+| Método | LoRA: r=16, alpha=32, dropout 0,05 |
+| Tarefa | recebe a frase, a anterior, os verbos e as triplas já extraídas; responde as que faltam ou `NENHUMA` |
+| Épocas | 3; a 3ª escolhida pelo F1 nos posts de validação (57, 67 e 71) |
+| Taxa de aprendizado, lote, semente | 2e-4, 16, 42 |
+| Tempo de treino | 79 minutos, numa GPU de 4 GB |
+| Uso | LoRA unido à base e quantizado em 8 bits (GGUF) para o Ollama; F1 de validação igual ao do modelo treinado (71,4) |
+
+**Datasets, em exemplos (triplas)**
+
+| Dataset | Tipo de texto | Treino | Validação | Teste |
+|---|---|---:|---:|---:|
+| Posts de outros governadores, anotados com LLM neste projeto | Instagram | 903 (1.040) | 79 (58) | 74 (48) |
+| [Porttinari-base PropBank](https://sites.google.com/icmc.usp.br/poetisa/porttinari-base-propbank) (CC BY 4.0) | notícia | 928 (801) | 100 (52) | 254 (77) |
+| [PropBank.Br](https://huggingface.co/datasets/liaad/Propbank-BR) (MIT) | notícia | 1.047 (800) | 50 (22) | 100 (57) |
+| [DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks) (CC BY 4.0) | tweets sobre bolsa | 975 (670) | 50 (27) | 100 (46) |
+| Raquel Lyra, outros posts | Instagram | **0** | 0 | 379 (211) |
+| Raquel Lyra, amostra de 50 posts | Instagram | **0** | 0 | 134 frases |
+| **Total** | | **3.853 (3.311)** | **279 (159)** | |
+
+Em 1.511 exemplos de treino (39%), a resposta é `NENHUMA`. Nenhum post da Raquel Lyra entrou no treino. As triplas dos três corpora públicos foram convertidas das anotações originais (papéis semânticos nos PropBanks, sintaxe no DANTEStocks) para o formato deste projeto.
+
+**F1 só da recaptura, por conjunto**
+
+| PropBank.Br | Posts de validação | Outros governadores | Porttinari-base PropBank | DANTEStocks | Raquel Lyra, outros posts |
+|---:|---:|---:|---:|---:|---:|
+| 72,5 | 71,4 | 61,7 | 60,8 | 57,5 | 55,9 |
+
+**Regras + primeira recaptura na amostra da Raquel Lyra** (45 posts, pareamento automático, sem juiz)
+
+| Modelo | Triplas novas | Certas | F1 |
+|---|---:|---:|---:|
+| Só as regras | – | – | 53,7 |
+| Qwen 4B sem treino | 140 | 43 (31%) | 55,7 |
+| **Qwen 2B + LoRA** | 85 | **55 (65%)** | **67,2** |
+| Gemma 4 31B | 86 | 72 (84%) | 74,2 |
+
+As duas tabelas de F1 são do modelo treinado, antes da conversão para o Ollama. Na conversão, 192 de 213 respostas saíram idênticas.
+
+**Ressalvas.** Foi um treino só, então a variação entre treinos não foi medida. A medida usa 45 posts de uma governadora. As anotações dos posts nasceram de LLM, e as triplas novas das versões com cortes e com o Qwen foram julgadas por um só leitor (LLM), sem o segundo juiz nem o revisor da auditoria original.
+
+**Referências dos corpora**
+
+- Freitas, C.; Pardo, T. A. S. (2024). PropBank e anotação de papéis semânticos para a língua portuguesa: o que há de novo? *STIL 2024*, 118–128. (Porttinari-base PropBank)
+- Di Felippo, A.; Nunes, M. G. V.; Barbosa, B. K. S. (2024). A Dependency Treebank of Tweets in Brazilian Portuguese: Syntactic Annotation Issues and Approach. *STIL 2024*. (DANTEStocks)
+- PropBank.Br, na versão publicada pelo LIAAD/INESC TEC no Hugging Face.
 
 ## Validação
 

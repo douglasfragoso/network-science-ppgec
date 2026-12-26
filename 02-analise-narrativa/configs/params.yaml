@@ -111,7 +111,7 @@ extracao_llm:
   notebook_extracao:                 # notebooks/02_extracao_llm.ipynb: amostra do notebook 01, sem gabarito
     entrada: null                    # null = saida mais recente do notebook 01 (triplets.csv + posts.csv)
     permitir_chamadas: true          # ~10 chamadas por post; rodar de novo a mesma amostra reaproveita o cache
-    cache_inicial: data/output/raquellyra_50_20261108_173330_llm_20261108/cache_ollama.jsonl   # respostas da rodada final
+    cache_inicial: data/gabaritos/amostra_rede/cache_ollama.jsonl   # respostas ja obtidas, somadas as da ultima rodada da mesma amostra; null = so estas
   notebook_avaliacao:                # notebooks/04_avaliacao.ipynb, secao da extracao LLM nos gabaritos
     conjunto: amostra_rede
     triplas: data/gabaritos/amostra_rede/triplas_svo.csv   # null = ultima avaliacao do SVO (notebook 04)
