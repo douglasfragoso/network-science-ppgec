@@ -116,7 +116,7 @@ def test_ollama_local_e_nuvem_pela_especificacao(monkeypatch):
     monkeypatch.setenv("OLLAMA_API_KEY", "teste")
     local = lc.chat_da_especificacao("ollama:gemma4")
     nuvem = lc.chat_da_especificacao("nuvem:gemma4:31b@think")
-    assert local.url == "http://localhost:11434" and "Authorization" not in local.cabecalhos
+    assert local.url == "http://127.0.0.1:11434" and "Authorization" not in local.cabecalhos
     assert nuvem.url == "https://ollama.com" and nuvem.cabecalhos["Authorization"] == "Bearer teste"
 
 

@@ -360,14 +360,14 @@ class _Rede:
 
     def __call__(self, req, timeout=None):
         url = req if isinstance(req, str) else req.full_url
-        if url.startswith("http://localhost") and self.modelos is None:
+        if url.startswith("http://127.0.0.1") and self.modelos is None:
             raise pb.lc.urllib.error.URLError("recusada")
         if url.endswith("/api/tags"):
             dados = {"models": [{"name": m} for m in self.modelos]}
         else:
             corpo = pb.json.loads(req.data)
             self.pedidos.append((url, corpo))
-            texto = self.respostas["local" if url.startswith("http://localhost") else "nuvem"]
+            texto = self.respostas["local" if url.startswith("http://127.0.0.1") else "nuvem"]
             dados = {"message": {"content": texto(corpo) if callable(texto) else texto}, "prompt_eval_count": 7,
                      "eval_count": 2}
         import io
@@ -391,7 +391,7 @@ def test_recaptura_local_so_na_primeira_etapa(monkeypatch, tmp_path, nlp):
     rede = _Rede(local="(nós; entregar; obra)", nuvem="FAIL: objeto errado")
     r = _rodar_com_rede(monkeypatch, tmp_path, nlp, rede, juiz_na_recaptura=True)
     (url, corpo), *outros = rede.pedidos
-    assert url == "http://localhost:11434/api/chat" and corpo["model"] == "svo-recaptura-qwen2b:v1"
+    assert url == "http://127.0.0.1:11434/api/chat" and corpo["model"] == "svo-recaptura-qwen2b:v1"
     assert corpo["messages"] == [{"role": "user", "content": MENSAGEM_DO_TREINO}]
     assert corpo["think"] is False and corpo["options"] == {"temperature": 0, "num_predict": 200}
     # juiz, corretor e 2a recaptura: Gemma, com os prompts de sempre

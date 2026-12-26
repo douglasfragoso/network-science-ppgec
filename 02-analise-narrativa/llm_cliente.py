@@ -21,6 +21,9 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+# 127.0.0.1 e nao localhost: no Windows, localhost tenta antes o IPv6 e perde 2 s por chamada
+URL_LOCAL = "http://127.0.0.1:11434"
+
 _USO = {"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0}
 _CONSULTAS = {}          # etapa -> contadores de ``consultas()``
 _ETAPA = {"atual": None}
@@ -157,7 +160,7 @@ class ChatOllama:
 
     URL_NUVEM = "https://ollama.com"
 
-    def __init__(self, modelo: str, url: str = "http://localhost:11434", paralelo: int = 4, think=None):
+    def __init__(self, modelo: str, url: str = URL_LOCAL, paralelo: int = 4, think=None):
         self.modelo, self.url, self.paralelo = modelo, url.rstrip("/"), paralelo
         self.think = False if think is None else think
         self.cabecalhos = {"Content-Type": "application/json"}
@@ -327,7 +330,7 @@ def chat_da_especificacao(spec: str, paralelo: int = 1, think=None):
     return ChatOllama.da_especificacao(spec, paralelo=paralelo, think=think)
 
 
-def conferir_modelo_local(spec: str, url: str = "http://localhost:11434") -> None:
+def conferir_modelo_local(spec: str, url: str = URL_LOCAL) -> None:
     """Levanta ``RuntimeError``, com o que fazer, se o Ollama nao responde ou nao tem o modelo ``ollama:<modelo>``."""
     modelo = spec.split(":", 1)[1].split("@")[0]
     saida = "Para fazer a recaptura na nuvem, use recaptura_local: null em configs/params.yaml."
