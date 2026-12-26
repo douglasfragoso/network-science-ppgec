@@ -296,8 +296,8 @@ class _LLM:
 def _rodar(monkeypatch, tmp_path, nlp, llm, texto, triplas=(), **opcoes):
     monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: llm)
     monkeypatch.setenv("OLLAMA_CACHE", str(tmp_path / "cache.jsonl"))
-    a, CFG = pb.ler_argumentos(["--saida", str(tmp_path)])
-    CFG.update({"recaptura_local": None, **opcoes})
+    a, CFG = pb.ler_argumentos(["--saida", str(tmp_path), "--recaptura-local", ""])
+    CFG.update(opcoes)
     params = pb.yaml.safe_load((pb.RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8"))
     bloco = {"instrucao": "recaptura", "entrada": "{sentenca} {verbos} {ja_extraidas} {reprovadas}", "exemplos": []}
     prompts = {"recaptura": bloco, "juiz": {**BLOCO_JUIZ, "instrucao": "juiz"},

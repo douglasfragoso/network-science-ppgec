@@ -1187,3 +1187,230 @@
 {"chave": "dd2a1dfaf4cfb9ee09b6f0263cd705ad24d00a276540bc2794e583c82bbaf379", "resposta": "(eu; desejar; melhor)"}
 {"chave": "7639d29dafbd7daacf5afd94667ae8104b25f9412a2aa80a412d978ae002fe00", "resposta": "(eu; ter; você)"}
 {"chave": "1692295431f1ac88a9d9214e429d7a2411662772e06623274d7e6b24557f53d0", "resposta": "(você; comemorar; aniversário)"}
+{"chave": "9f521579d5b12cc6b759f8ca2b797e6ac2da319a839ac4ac72e8522c0a7cb8c9", "resposta": "NENHUMA"}
+{"chave": "1a45889e6a87bd1d3c86d7db3d748c7b28e52c9687facb3e66b2690915e83f35", "resposta": "(nós; lançar; projeto praia legal)"}
+{"chave": "e9248e0731d328bb12ff4a9d1a300f01a86ec6b216348a902a0afea1ef68576f", "resposta": "([agente implícito]; prestar; serviço)"}
+{"chave": "b7a96a0e50325f41c4a4a3b205a710bc0c69c58240b129e5035036f886df17d6", "resposta": "([agente implícito]; entregar; cinema)"}
+{"chave": "3b99f008c3712b00d05649ebc3bdb4d9bf189535f686a3da8a2fd1a968734924", "resposta": "([agente implícito]; reconhecer; mulher)"}
+{"chave": "2592bae3e0e1e994478e205f56173c5bbfb2becf495f66c51106ce26b5dbb49e", "resposta": "NENHUMA"}
+{"chave": "e3bf8ce59a471ab2ff008c34287464cbc33259f677f788d472d70f53eb5937d1", "resposta": "(eu; agradecer; tibério césar)"}
+{"chave": "66d9cb6681debc4c64cafb873ba624092a6740e7d44df0b9713210460872f7e5", "resposta": "NENHUMA"}
+{"chave": "62e7cc73f846bdcddc78de5e78ce457e09745faa2aa4577ed64e270883607410", "resposta": "(presente; decorar; sala)"}
+{"chave": "91e8ae09aa4345d5384aba3072aa42fa00fcdab1cefb0104be4289605ad7fbf3", "resposta": "NENHUMA"}
+{"chave": "5e3f40289b38c539e48ba315853f764995c7475b18f89dd599a9a4b289e5538f", "resposta": "(nós; celebrar; povo)"}
+{"chave": "57ba3fb6d237668b757547420e56e8a94a68bbbe0d8e2b4d7c20fc1455da390b", "resposta": "(eu; deixar; imagem)"}
+{"chave": "ccdb7a57e63ed24ad4eb9b04f2616627291da9cb0de242f6c93810078feff193", "resposta": "NENHUMA"}
+{"chave": "6c9845f9abe0440aeb2b8080177e4034245169a973ef98d9145eb73de4a6b427", "resposta": "NENHUMA"}
+{"chave": "708802b1d697709ed7cd7a9f1cace60192f0165cc349318623b4bd6fa0513944", "resposta": "(aqueles; rezar; proteção)\n(aqueles; rezar; sucesso)"}
+{"chave": "5f92905db07be202780424bc808d1c09cda3d9c4d18b617edd69e0cbc4989cbd", "resposta": "NENHUMA"}
+{"chave": "29bf76826960a24b358130b8446ef57449117f1b589a311c7b425384280b6bb9", "resposta": "(dia de finados; lembrar; nós)"}
+{"chave": "5d208571ad0f1df8f6ff990aa20c75c4c882d41af8cb6a8445dca7313d0891ee", "resposta": "FAIL: quem sensibiliza é quem lançou a iniciativa, nós."}
+{"chave": "fcaeb4c2fa62fcd006cb8d3dd5fa81e3942162c5435bc4539b22e65cfa6ba22e", "resposta": "FAIL: 'mundo' é o sujeito, não o objeto."}
+{"chave": "509805ad67f94dbd75a2ddc07717ca430aed83e77e542c022146cbbbfb0735f4", "resposta": "FAIL: a frase não afirma que o sujeito ouve a vida."}
+{"chave": "68a63736a2028d5dec59b3fe39a8a04862fee82c63dff53027c157e57d5008b6", "resposta": "FAIL: a frase não afirma a relação."}
+{"chave": "e3f1b40bafb309f3897df800f2713a1f7d792e709c8ffd9371b4413df851cf8d", "resposta": "FAIL: o objeto 'vida' é paciente de 'transformar', não de 'dialogar'."}
+{"chave": "d4fd503159212f4c875664f599485d3ead5667f70bc6df314db06e17efcd3ea3", "resposta": "PASS"}
+{"chave": "df3d61164402a297f039e33ce14d9b918e7004c37e7769ca1986fae3c559e1eb", "resposta": "PASS"}
+{"chave": "08b9cb49b81d5dd16ba9db4c7a163e5e6e306a6c644284cbe3e65b7b1265c274", "resposta": "FAIL: o sujeito não é 'ida', mas sim quem escreve (eu/nós)."}
+{"chave": "c2dd8f00f5e2b8d500a5fe300aee3b803dc37ee992b424b1cfdeb845a4ba74e8", "resposta": "FAIL: particípio que só qualifica ou nomeia."}
+{"chave": "3e2f1fed437ca14f280919bf5fa5db1d8587db9ad475f545b919abc3a572a70b", "resposta": "PASS"}
+{"chave": "363a79a77630f81edb03c5aa402d5fe416f7362d67e28c53020094633b2b8da9", "resposta": "FAIL: o sujeito de fazer o aporte é grupo, não nós."}
+{"chave": "59cbd42e771a35da7eeb6858aa8ab1048ac5e370e3fd1aa5f319f6970e3a79f1", "resposta": "FAIL: a frase não afirma a relação."}
+{"chave": "108553b3c633294031c3980f8c0be9853d598868dd83149c19e08990fc5af502", "resposta": "FAIL: o objeto é o destinatário; o que se deseja é paz, amor e felicidades."}
+{"chave": "cb367118d912f2ca740dc64fb8129db73ae79d51d22bd2f3946f188fcec47712", "resposta": "FAIL: o sujeito é 'a gente' (nós), não agente implícito."}
+{"chave": "a23abfd1a9709247d29cc3df3ee9453d1766c37af866ee8e016051c3b011b89d", "resposta": "PASS"}
+{"chave": "ad66cd6fef4b21d448d55b93a1d6cdbee6da935198f8b7865fc6ed763c6d5043", "resposta": "PASS"}
+{"chave": "2a3c96fc348fe58e0a77a5299532e9d313ca76ec02869169e9ba3db3f2bbd26f", "resposta": "PASS"}
+{"chave": "1d8313da6dac0001a07f0c2772666c999b2f9b675b7b212f2546f2cc11286eed", "resposta": "FAIL: 'arretado' é adjetivo, não o verbo da ação."}
+{"chave": "6697f5b5742874a6cb313f930a4e7ea1f0b0fb77209308e0851b90bcbeb23f96", "resposta": "FAIL: 'pouco' é classificador; o objeto é gabinete."}
+{"chave": "73039f75ad93705215d890119dd9c251d74e8696e45789991b2cfef7c939c27a", "resposta": "FAIL: sujeito é eu, não nós."}
+{"chave": "be3965df8973c3a64c51d5410141817c80bed1227418246d2aecfc75f9cc3074", "resposta": "FAIL: 'ter ideia' é locução."}
+{"chave": "592b6df0e8d9489c194a95794d851810607912630a13ee58b1c53453546c15ed", "resposta": "PASS"}
+{"chave": "648a1a1608e51cc3fed21c73031b1e55b13726b081fe1bb4157a711266ef9b0a", "resposta": "FAIL: 'beijo no coração' é expressão fixa."}
+{"chave": "93cf686c852933b864ae330739e9d0800a02826f2aad4775c9c25a3f530022fe", "resposta": "FAIL: o sujeito não é 'você', mas sim 'eu' ou 'nós'."}
+{"chave": "6025ddf7d06dd48ddb7dd5402de8f70afd530e4a8ddbb64695cfcda5e2a03307", "resposta": "PASS"}
+{"chave": "b7f17220b1cb08aa3b82a17c70348e162d33e196479ae423604286aaf9769ef3", "resposta": "FAIL: 'dirigir-se a' indica interlocutor, similar a falar ou dialogar com."}
+{"chave": "f334b3eaa9a10c2d2d053cb50b8ff627b9d6adc58d5694a66d292c4be19631ed", "resposta": "(nós; sensibilizar; trade)"}
+{"chave": "96402c7f23dd5edd4120d4a84c5bdfbbbe5b7f6c15d8c5ccb7946f7bf95593ab", "resposta": "DESCARTAR"}
+{"chave": "0e537b69a81428148ed9ffa014e4e93018b6cca8b5bcc3c7b5b4f115c5a44664", "resposta": "DESCARTAR"}
+{"chave": "a9ca21cee2f5dadc2712db380978987c5beb8ae82cb60dfccebf15d9799d61ca", "resposta": "DESCARTAR"}
+{"chave": "a200ac5a38d42db9d8737639aa357f46ef020d1d5e8d1712c601ac707a925ae4", "resposta": "DESCARTAR"}
+{"chave": "e71af44e029c40198c967ef2553b7f295d4eb9b6b5676370a4aab00884d966ca", "resposta": "DESCARTAR"}
+{"chave": "18e78a1938f40bdeb49203b0a8369c28ec471ab5e74f5d6144b65a1b857f820f", "resposta": "(eu; receber; premiação)"}
+{"chave": "a18b26bf75cadd5be50469def277d679ea9417c4179db2ac3d6b0dd358b44ffa", "resposta": "(nós; garantir; conforto)"}
+{"chave": "9f4042cd587ca4710d36a2be1261766c0285dcd8b05b9b415e6baf3d403cf137", "resposta": "(grupo; fazer; aporte)"}
+{"chave": "3aa636ab0b17f0fa463b2a9e60bc97f2f7acdffd9c0b8b94bd7233f919c12ce7", "resposta": "DESCARTAR"}
+{"chave": "064331efe7e60ed86d8d7076132a5c60a0b075b8bc4fdaa22f6e0b41e2541873", "resposta": "(eu; desejar; paz)"}
+{"chave": "9b92ae00e3669dfd31f9c2c9bbce005908ccb8f8969b1892d81ae865341c792a", "resposta": "(eu; receber; jornalista)"}
+{"chave": "c2335f8a5633bf4069ff7b5e2fc4c3085b0f7e46ec19637cb44e5cd0ace20eda", "resposta": "DESCARTAR"}
+{"chave": "c0f44e741d2a15190fd463c93af98b6dc74ebb46d542f949ad66037ba2c04ab6", "resposta": "(eu; mostrar; gabinete)"}
+{"chave": "e4bb10bbc274e14e3e73f4ca8e200184450090487e29e0f1c12c6c69434b1a58", "resposta": "(eu; titular; patrimônio)"}
+{"chave": "3d55ea947679a6b2cf1c35ba07264a3f42fd4265ebb78bd512385ac6702d2ec2", "resposta": "DESCARTAR"}
+{"chave": "acef4a3a26b1463ecfcecc595677bd08850d6224914d840303657e99e469fe99", "resposta": "(nós; lançar; projeto praia legal)"}
+{"chave": "0e93a84597ea4c45969e6567ce25d901902124151caabcc8a8fd52fdb970ed35", "resposta": "NENHUMA"}
+{"chave": "9bf424bae4bc06d490e5af32d47f65886597451602a67544a23046b2c57df29c", "resposta": "NENHUMA"}
+{"chave": "ff126bf8dc30e1c3235918c6be2675a97282d70577b9243cedddeb6bea83e011", "resposta": "NENHUMA"}
+{"chave": "0b5e69941f3a85e4700dfdc9746952e45433a0afb2f894de96271ef95aa084a2", "resposta": "NENHUMA"}
+{"chave": "fc58ea6eb98d2c9cac796fa54e0351f675d0aaef456e55b2a17c7c6574d6a38d", "resposta": "NENHUMA"}
+{"chave": "6e0d31ab5179d6ab4b0d5c95253c578558c09a94ae987fb60fa7e9342928ab62", "resposta": "(nós; celebrar; povo)"}
+{"chave": "893c5c29b03b1f9115546c1dafb4353840f18a6909732bd282772608e0eb8e36", "resposta": "(eu; deixar; imagem)"}
+{"chave": "c9553ddbcaf5628a1038a0ded36fd35dc2b00e90753399207165b5a68febb058", "resposta": "NENHUMA"}
+{"chave": "3b13ea42637acc3f17a21d0b79420e143d9482034d0a6d95b887e7d929c7984f", "resposta": "NENHUMA"}
+{"chave": "2b2d3f055f1520ca1d6a205247483ac57d875bc67cc53184ccbc63dda22db76f", "resposta": "NENHUMA"}
+{"chave": "93dfb189e1b44a62be9fd6eb5bffd6023a7da6cdc9eee393ac29af4faa0d5c75", "resposta": "(tenente pm xavier; ajudar; pernambuco)\n(tenente pm xavier; defender; pernambuco)"}
+{"chave": "ed6b5aa70dfff35e92965344605265c6332f37e294b81723214261942e2cc5aa", "resposta": "(nós; formar; outro)\n(nós; recuperar; quadro)"}
+{"chave": "e9939e53b10f7f424ad844ec6e069358940bdfc5f3ec671816bc494b99f7c27a", "resposta": "NENHUMA"}
+{"chave": "73d3242334729befc6436be69d20cd0de1fef84494586ac2048f1a841f20dd9d", "resposta": "NENHUMA"}
+{"chave": "b219116e6b415543410bf9b503b8a90a5a3dd5a5bfbfca65478578411c24c428", "resposta": "NENHUMA"}
+{"chave": "8e1455a430976c2bbaa1ab25117a1734624565977cad03d0bbfeac5c4707d859", "resposta": "NENHUMA"}
+{"chave": "55f3905b0ea1a7172baf565a1b287cb5c5d7c322f44ab39953cc66ef29e0c8ea", "resposta": "(projeto; oferecer; vantagem)"}
+{"chave": "eb231b9630a4427cd03fee178bbf0c78d4fdc5c5e4a11b90606df9c70a19ddbb", "resposta": "([agente implícito]; cumprir; promessa)\n([agente implícito]; fazer; promessa)"}
+{"chave": "f243de8f18043a2a6a369133726f7067cbc4c2142bc398aae9594a2a765f8e03", "resposta": "(iniciativa; sensibilizar; trade)"}
+{"chave": "b4170feaebacfc12828bf394ee375c2b44bf357b573245e66c018d60b6a0894a", "resposta": "NENHUMA"}
+{"chave": "8e5dbaf66d87568de723239b099231729cb5d3179dd19d5d9192cc15d0330816", "resposta": "(mãe; comprar; material)\n(pai; comprar; material)\n(responsável; comprar; material)"}
+{"chave": "6743adc93f68bcc92d66f9f0c99ed0e07dbc9e48ffc40198f28a1a93ea35b4da", "resposta": "(@governope; postar; lista)\n(@proconpe; postar; lista)"}
+{"chave": "25d2d802d80011c473771a2dc7a8471726d6b48c729e089550d69c5a696ff861", "resposta": "NENHUMA"}
+{"chave": "72aaae532f0b309dc1e5d3686f139eb956186c8cd1548cab8b6697009cf7033e", "resposta": "NENHUMA"}
+{"chave": "d10b3c212dc121b1242357c0baee794d3d8c996d8c0a9a91ca4a77c9968a36bf", "resposta": "NENHUMA"}
+{"chave": "06939e18f6e44568c415c145c7950e66926c6cdfb24578988c7d2b1df3522725", "resposta": "(governo; colocar; metrô do recife)"}
+{"chave": "1ffd7173e6f4ead62c191a3bea14c27a91f1307e344afa076b88f974056cd2c0", "resposta": "NENHUMA"}
+{"chave": "43bb20671d8b6f29696dd8d1dc33bad79355a29dd7eef5b1be7698b426177882", "resposta": "(nós; melhorar; serviço)\n(nós; modernizar; metrô do recife)"}
+{"chave": "384db5bc8174c2658f0e9b8172d391f2bccad224b4deff04e6d95b9f59fce61d", "resposta": "(nós; fazer; transformação)"}
+{"chave": "daf9fde481bb1a60853ca1f70f61f342c74b13a2764d22c74b047de5f990ee72", "resposta": "NENHUMA"}
+{"chave": "6718b7c862c18a1ede3cb9d857863769f08309ea912328c9e41a5b39f1537ba6", "resposta": "([agente implícito]; admirar; mundo)"}
+{"chave": "23a4cc2220b7a94fdf874bd45ce427adf8399853f7f7d8a49b3aab9963e171ac", "resposta": "([agente implícito]; realizar; trabalho)"}
+{"chave": "55192eb3989edaa307fa8748a6e0db566ae5f800f0999d2dfab76b79105e6e05", "resposta": "(nós; levar; água)"}
+{"chave": "d9f228d051a8780f0def063bc403d3f603fb998287970dbc72cabc3f6a5456ad", "resposta": "NENHUMA"}
+{"chave": "b9b1f4303813212fd199d3ac37889c39166639ff9077b685d4b92695f606eff0", "resposta": "NENHUMA"}
+{"chave": "2f61d4884703bb427e56ebba8f29a30cb35ecb107044328fe31f15dc3dcc6e33", "resposta": "(eu; transformar; vida)\n(eu; ouvir; vida)\n(eu; dialogar; vida)\n(eu; trabalhar; vida)"}
+{"chave": "956f551cb76f28f4857bd5f9a9a375bcdb21c3e621b8f973c26ba633090573c1", "resposta": "(eu; deixar; ninguém)"}
+{"chave": "2158283f3e26a6bcfdcaca339fdb0649ffcdb0e19730b0f9ad1176c187728c91", "resposta": "NENHUMA"}
+{"chave": "2ba98a1b26d665918b3f634ee681e98dc584e00fc91a02df2f24b25f124f9ec8", "resposta": "NENHUMA"}
+{"chave": "ea344183290b94efdddceec920e4f16ac929d9de433e00b41408ab05c91ba111", "resposta": "NENHUMA"}
+{"chave": "57482ab84860619b5e0942a79c8c958f60d96b0834ebfd6c717a841c73e251a2", "resposta": "([agente implícito]; não discriminar; mulher)\n([agente implícito]; reconhecer; mulher)"}
+{"chave": "d696cb01a1db40a1e54f486877e430691cae7b4faad948f453f5153ebb78e6ff", "resposta": "NENHUMA"}
+{"chave": "b604b4ee4cc26a1b02ffc728ae8482fd69222d8bb60e350bfaedda4c05b47624", "resposta": "NENHUMA"}
+{"chave": "6fe444765a621b7ffec74332caede6126f37f42d1dee8cae8aa29e386a826c14", "resposta": "NENHUMA"}
+{"chave": "0cccdce3e577a885bdefc1fb836324d7a4d886fe27e651496e7749b67c6e69f6", "resposta": "([agente implícito]; usar; e-metanol)\n([agente implícito]; conhecer; e-metanol)"}
+{"chave": "6a3af2f11550c0e5c2801e4b82db1c929940fa77b3aaafd9f76c4c744463a8c5", "resposta": "(indústria; contar; investimento)"}
+{"chave": "514960f64de15e5cc67646fdacb6b09918fd712a584e46d4060f119b28b52e42", "resposta": "(ida; receber; premiação)"}
+{"chave": "be1db759624955eee9b324256783fbb51927146e2dde7fbd1f02bead22d00c43", "resposta": "NENHUMA"}
+{"chave": "9c872a5713ed0846c4c66bdf50fa06efd9999b245b1b38117500ee984e8c9567", "resposta": "NENHUMA"}
+{"chave": "50ebc13248052f60ef7086f9cc63802a75c176996146b60354a1c1136e0eeb62", "resposta": "(nós; colocar; ar-condicionado)"}
+{"chave": "1f443e2dd2307c04fd68a2573ae17ab713c43bf88eee1db7107ffbaf2daa5bde", "resposta": "([agente implícito]; fazer; o)\n(gente; fazer; o)\n([agente implícito]; garantir; conforto)"}
+{"chave": "5b5256e718d8605872a4685f35446342eff783eb09e8bb280691413e795bf679", "resposta": "NENHUMA"}
+{"chave": "7ba3edfc41cb0ff645483fe026bd2ab2c88ed342b82f50c6f1abdfc11afc5f1c", "resposta": "(nós; levar; água)"}
+{"chave": "977f846b2017a4f9f40529099da47846ca0c0dc20cfe77ae9dc81a2bd38a5c5e", "resposta": "(nós; fortalecer; agricultor)"}
+{"chave": "c69a962e7bcd71f6c8781de05ea3b9ed844574e2485ed63b2da2e6478471073e", "resposta": "([agente implícito]; prestar; serviço)"}
+{"chave": "19bf91f5b2ad177723b857e3d8a99e312f2ced57291adbd8d07239a21e1c32bf", "resposta": "NENHUMA"}
+{"chave": "ee5194eddbde824428690ebb88b088b60931cfdc409fb4fafce680c394d0871d", "resposta": "NENHUMA"}
+{"chave": "507cc3270e49c9d36d39cad82f7dcfd608df73975932d6216235341b9993b71f", "resposta": "NENHUMA"}
+{"chave": "38986647189e0aa5f9b69ea8e5de6eb31854471ae4f305918d1ed85b9d96089f", "resposta": "(nós; fazer; aporte)\n(aporte; gerar; emprego)"}
+{"chave": "f891ed87731d3dc201ca30a80b73ffe1629b45bde80441caa33fd44c77237a5d", "resposta": "NENHUMA"}
+{"chave": "f18b897c9e0cc4d5e1595885c90d135af70518a1374ae6aec8ea12f9ca8fac1f", "resposta": "([agente implícito]; arretar; mulher)"}
+{"chave": "fd8bb6e518cad0e797f7a2ade104fd5816c56b75a5403ad8555f0b63c47819bc", "resposta": "(eu; desejar; você)"}
+{"chave": "d32cd7f9432c433731fd59b28979aeb4f9903bb7f7b7b75133b2fd3651dbf908", "resposta": "(nós; fazer; mudança)"}
+{"chave": "95145dc747a7fa3bb8f7ad632f229aa69c25fcdac837fe92c78c005ec522fac8", "resposta": "NENHUMA"}
+{"chave": "71f7e7b75a248f0f0d9cb5f089b27bafc902ae09ff13cce717f12f2ae541b573", "resposta": "NENHUMA"}
+{"chave": "edefd7138e42c94cfeb783c73eabc0e02dc1e2eade7922a27ac953beb2db16f9", "resposta": "NENHUMA"}
+{"chave": "94751f02e0e3bcfeedbb39c6ce5ba1d62408f534cdc80f285710998124e3636f", "resposta": "(nós; unir; força)\n(nós; construir; futuro)"}
+{"chave": "9b75047130765eb3e84a77e380c41ef9674b6865798a696f7efbd1b11b3dcad9", "resposta": "NENHUMA"}
+{"chave": "e64ae863ad7335589c45c290490507393acbb1b885078862634c07badc5a37fe", "resposta": "NENHUMA"}
+{"chave": "ab9f70355a0e25dc4bd147d7eb079e54d94ab517926567b29dcbe6cd8526478c", "resposta": "(nós; visitar; agreste)\n(nós; visitar; sertão)\n(nós; ver; felicidade)"}
+{"chave": "3ff6e676739f0ff9c38fbefdda6389582fa92f57595fa78ec6a55e37fd822f55", "resposta": "NENHUMA"}
+{"chave": "3f7ae4824c79387e9789300a8d7cdfad69558354c22a5f28c81d6af63cac46e0", "resposta": "(nós; cumprir; calendário)\n(nós; reafirmar; compromisso)\n(nós; valorizar; servidor)"}
+{"chave": "dd04514db553552a20a45be3b9619681cda4032bd06af20cfff28a9fcc51218b", "resposta": "(eu; ganhar; mimo)"}
+{"chave": "1cb4b94d05929ebad3970c49df6c9d1385d2b98128b3a2cf44d670cca325bd8e", "resposta": "NENHUMA"}
+{"chave": "9b1d532b09fb9640a18c79870e38dee98d4686a4f4ee573b53666b8b2032cdd7", "resposta": "(ela; fazer; quadro)"}
+{"chave": "60a4670f4c7d21ed8fa549b92548bc2c5d88ce867d59ca080640ce2306585870", "resposta": "(eu; agradecer; isabel helena)"}
+{"chave": "543091fb77fd11ac555c8033f7fc178d7f5215ebbdd0550cb44a6b0ea65a5028", "resposta": "NENHUMA"}
+{"chave": "6a7572b93edcfe46da4e1f0dbe3df4b3d8dcab6457b8452fb50d96b1d9dfe397", "resposta": "(povo; fazer; transformação)"}
+{"chave": "9872ae428f2c7432a781d94dee5fbf6e05cb6fb9700fa5e4a46ff02e5612be13", "resposta": "NENHUMA"}
+{"chave": "1e43770aa99ea3530f36762f0e1e284eeb92a3213232b9b53abeb7e71428adbe", "resposta": "(nós; fortalecer; quem)"}
+{"chave": "a68d2c44b682979e32670d180166760971a2fb746d7c2c743d852c3c7e98813f", "resposta": "NENHUMA"}
+{"chave": "587e177d7bfdd7681f8a4d9e4fdaf8aefd8efb121191baf7327700a359bc1c43", "resposta": "(máquina; fortalecer; agricultura)\n(equipamento; fortalecer; agricultura)"}
+{"chave": "1217d7e542bc40faf8cd0fc38508d704efabb513b1f3cd7873b5af3678a3b5fa", "resposta": "(trator; apoiar; quem)\n(roçadeira; apoiar; quem)\n(ensiladeira; apoiar; quem)"}
+{"chave": "202534cce3e9c1c5d8ad8c960d440361acd4d9ad7024773ebf7b476f9df72db9", "resposta": "NENHUMA"}
+{"chave": "8b08b24f5e34d95d8d5cc79a415d07e847cc8cef5f7e7007d9456c5b6ff2ca7d", "resposta": "(nós; construir; tudo)"}
+{"chave": "4ada5d8b5cf26f9f094c83920660c2cdead891bf2c59f4b0769d457590ffef9d", "resposta": "NENHUMA"}
+{"chave": "117bbd46291c379fe7172c606b04005b153448551219f62e9916437958563682", "resposta": "(você; comemorar; aniversário)"}
+{"chave": "c0e4287b3ddeec9cde3eb9eb75bb43f254422ec49f1cf7f0b2f5a0af86f15800", "resposta": "NENHUMA"}
+{"chave": "13edae4440dd862162e503cf3105ff77dfbf91200271e1adb5b2e59d01aab1b3", "resposta": "NENHUMA"}
+{"chave": "1458a24b8bcaf21b14be29e74bccb7f74c4f858696146715c1ffc3336331d33a", "resposta": "(nós; amar; você)"}
+{"chave": "dc95461e154fc194f8eb26e74c1f9148948e557fa0dd7343c1286b23d2a5e738", "resposta": "NENHUMA"}
+{"chave": "14f59b6ae33130113fd843eeb5b0d62e44e0df305259254a975680ae8f3bd8bf", "resposta": "NENHUMA"}
+{"chave": "c23fc7f0427c4195aa84aa14b63362b6350c3c53ac8ae89754d5df02fb8cdda3", "resposta": "(eu; fazer; entrega)"}
+{"chave": "4f7eaa0d6062b52a4105a65553161d830ebe2c726e3f1094d9dc2cea7bf32e70", "resposta": "([agente implícito]; arretar; povo)"}
+{"chave": "587167b0c11c971d5fdcdbd313081c8a82d9b2a7e90097bd8b283c03e61fc0fb", "resposta": "NENHUMA"}
+{"chave": "c7ea6957db570a2eac344d54a4d67a64dd98bdc58375c3dd1dafd83187bc9189", "resposta": "NENHUMA"}
+{"chave": "3e8d7383e9b8127a25af6d92f74d5c2026f19a1d023272ad9ac4685d4caee47d", "resposta": "NENHUMA"}
+{"chave": "5aa568e0f9b8604be081fbf228ae283712add85eebee1956b11cd0b05ee66d1f", "resposta": "NENHUMA"}
+{"chave": "9eebd74521f8bdec4e733ae96470acbd0ff80441da05a3dcbdc61952a983d981", "resposta": "(eles; erradicar; fome)"}
+{"chave": "41f396de4589f125fbb7f7cc0cb938c88832f33efb5cd4aba4b665b01b2e4153", "resposta": "(eu; receber; carinho)"}
+{"chave": "42971f0debea995a8f0b51236158b28810253a5c0d8418fbc71b040304edcbd6", "resposta": "NENHUMA"}
+{"chave": "709b39d81e07f358fecfc7d0bbd3f8dda62eab10d40034de7b924d626bd6a0e5", "resposta": "NENHUMA"}
+{"chave": "90ca20e7c534ad418836fecea1efa03311e64b763bcd8bfae5f6940972791a75", "resposta": "NENHUMA"}
+{"chave": "595de5e2d7c63a9ddedbe5e7b19d8cbf14a9bd2885be091fe78dd0581d430f2b", "resposta": "([agente implícito]; renovar; terminal)\n(terminal; melhorar; vida)"}
+{"chave": "7c9a871c2dfc3d082210fb699e1395681ce9445fdd9be6f01906ddd34cf4874f", "resposta": "(nós; inaugurar; centro de treinamento de salvamento em altura)"}
+{"chave": "12b1bc4f473e34ed4a80f8f795257bed633c03774a94de0f176cac48e9cb1498", "resposta": "NENHUMA"}
+{"chave": "6313e3abf2ade2507921709b0e4bfc2db49591532f44e8228f235f4adf8eeff3", "resposta": "(eu; entregar; equipamento)"}
+{"chave": "2ddda40c2fd4516ef5ac629fac7e48308fec23ab336071f802868d261cb0741a", "resposta": "(nós; proporcionar; condição)"}
+{"chave": "65db661c022bbc0eab84df112f403b435cef65d8f3f015d60e26370431cc1b50", "resposta": "(gente; dar; prioridade)"}
+{"chave": "225d94bda146ae5373628d72514dc18de6509b37660aee93fc0e6c5cefc494a5", "resposta": "NENHUMA"}
+{"chave": "20180a1c3671d4de83771e643802efe92365bee9569d19c6aebacbe82022ba1e", "resposta": "(nós; valorizar; bioma)\n(nós; regenerar; bioma)"}
+{"chave": "0205d6dd13816998c106f5494dbdd18ffd1dc883587731aed9b10195261d78ae", "resposta": "NENHUMA"}
+{"chave": "8102484f5c534df1473ef426959dd6d5088f236f01148b063926691a9409b525", "resposta": "(nós; desmatar; caatinga)"}
+{"chave": "dd35fc28c11f2b78d8a50a58810b0943bd3ab2b885440e444a652f5c678942d6", "resposta": "(projeto; transformar; paisagem)"}
+{"chave": "ea55db8b03726acb9c3fc6eb251fe05a61a6aeedc4eff997550e8708fe487f1b", "resposta": "(nós; fazer; trabalho)\n(nós; receber; jornalista)"}
+{"chave": "ffa28adb67228f639035ae39302124b992e0c3c9ff83230763d2169c40fc8495", "resposta": "NENHUMA"}
+{"chave": "d35e3884b2022e8feed4093f271bab83575e49998cd291450f7f5734ba8794f7", "resposta": "(eu; mostrar; pouco)"}
+{"chave": "9f3adca518482d2ba6970e865578274b4f9237de842ba3a627e98dfa5dc55b56", "resposta": "NENHUMA"}
+{"chave": "d1b1a19cfd7a45215edeada2ae4165dcc1372b4c698c21312faafba1e896f5d7", "resposta": "NENHUMA"}
+{"chave": "8721d6ad4a805e576a2e0c7aacdc48cd0fa26d415efbb83d2bb2a81c41c2f50c", "resposta": "(eu; beijar; coração)"}
+{"chave": "f0f5d9cadd4e5050afc50660cf69457f49837bf6855222259b60a4efea27942c", "resposta": "NENHUMA"}
+{"chave": "31ec12db3d3a5079cd716b80216ec911282249ebd2027995c03e2ac7d1b07409", "resposta": "(eu; experimentar; delícia)\n(cidade; receber; maratona)"}
+{"chave": "75c0b38884dbb39c274ab30a547f6ed9106c94941f946f9245c1f372d8cc046a", "resposta": "NENHUMA"}
+{"chave": "09e86fad6e2fc2b7ced711017fa758d53d2129074b7617d6c2120630c8a6d0b4", "resposta": "(você; ter; ideia)"}
+{"chave": "a30e01b3ef341ef5141f8dea82a7b0294fb91e0313fc554e1c89288e96181ac1", "resposta": "NENHUMA"}
+{"chave": "2f153c10494f1d3902cd33f30c993a53bf49b4210c67909162e10dc12311f873", "resposta": "NENHUMA"}
+{"chave": "99aeb7b26fcfa4de5ebf5cc9b437b9bdaaa0f241ce084509c90f802d8f097152", "resposta": "NENHUMA"}
+{"chave": "5cc95ef42d29f359808e8b3f601446c7e1ba81970d94d6ebe1d4e09f09b4677b", "resposta": "NENHUMA"}
+{"chave": "5d5d12e6f4e1390b7db24681f872c0e153e94cfb2daef6331ef807e60090585b", "resposta": "([agente implícito]; requalificar; estrada)"}
+{"chave": "578a4eeb72c44c6e00130a412f7d4c79f0d9d453a801e53d77f573ff3c7d2bc4", "resposta": "(você; fazer; cultura)"}
+{"chave": "b4d108d4a5888da7f6309051008d736577245ddc675e625a06fb9809484ee83f", "resposta": "(você; titular; patrimônio)"}
+{"chave": "58cffdfdd8a25794dd6add26bf843f190aab3110ba2fb941f234b3904f2d555e", "resposta": "(eu; garantir; salvaguarda)\n(generação; contar; história)"}
+{"chave": "0c3c91423c666b296b6cfba45d77da104ab616458191aa58845a6bc63ea5c6ec", "resposta": "NENHUMA"}
+{"chave": "0f469c17c00f8b6a2c9810b1b654fe7e21f38c7eb5964c00e85eb17e957ece51", "resposta": "NENHUMA"}
+{"chave": "de0adf884d5e3bd0047ca72a6e03eccbb1d6e5dd5265f54c8bd9c3b67abc3777", "resposta": "(eu; ter; encontro)"}
+{"chave": "f5da049a9c9c24ab7121c497728f7097b8cb7c94cf846ef49039a523a7c599af", "resposta": "NENHUMA"}
+{"chave": "3b782f53449c9f2a66c5290b97853858f9a64f1f5fee3be40509b44ad3a98673", "resposta": "([agente implícito]; buscar; parceria)\n(parceria; mudar; rumo)"}
+{"chave": "08b1580782671b75d24475f8be5fe70c3722bf57bf0f9e8840004f5fb10f5a7a", "resposta": "(eu; dirigir; quem)\n(alguém; amar; eu)"}
+{"chave": "49cf4d67c8157da3307e5af75fe31916f294932ae942fc602ae7ebae01d60981", "resposta": "NENHUMA"}
+{"chave": "b8e7cfcb7c95f7e8695e397a0b140eb8d8d7e7e4b113f5b5cbfe9f14feb29422", "resposta": "NENHUMA"}
+{"chave": "b2d03c36400df152ef5cc3e97a50a736142c2f02548c66e8428179d1e57e9577", "resposta": "NENHUMA"}
+{"chave": "d24b4dd3ddf88ebf5bc2481bcf56ec7144e5919eefa6c03be330d61bae4457a4", "resposta": "(experiência; participar; cavalgada)"}
+{"chave": "9d6d955135cca6fd751ec87f79a116ac7a8a0058738632871987b07035762967", "resposta": "NENHUMA"}
+{"chave": "34a80acaf953ed54c2dbeac2660def344131033c6d72f8eac818bc51c9c22857", "resposta": "FAIL: a frase não afirma a relação, pois o sujeito não é mencionado."}
+{"chave": "c7c2de0f78f45e330d2263516437f87c8a36a695b5e5ee70043ef213d3236640", "resposta": "PASS"}
+{"chave": "b2fa5e4f6f4557d0c5c5f75acb96754ecdd55138a6d9c7a8701925c297692bde", "resposta": "FAIL: a frase não afirma que o sujeito é tenente."}
+{"chave": "e03acafc40a086e7d9b5e72ed1f61a01058871b2d76fbfa3c8b525305e1da485", "resposta": "FAIL: o sujeito não é quem pratica a ação."}
+{"chave": "5862aca4be26cdcf3e51297375808473500e76af7a327e76cc534a9e0a12e888", "resposta": "PASS"}
+{"chave": "7ac1fd2c8d101a004bef49db903abc85fc4f3185abdd93e022cf279c3eb1eeb5", "resposta": "PASS"}
+{"chave": "eb3cccc8123699b3936a76709232ef84428e23d46a1d5b589e172b28dc56c56d", "resposta": "FAIL: a frase não afirma a relação."}
+{"chave": "c153ab762317312e61c0a12b650426f1701cfa2df381578d6ddf7bb35e93b2c7", "resposta": "(governo; fazer; transformação)"}
+{"chave": "3c47933bf4c1e59d77b77e7979738b53c2eca8793036ca89e2c09737fcc87b76", "resposta": "DESCARTAR"}
+{"chave": "0b13d55ea784f7eb4e15ea7b70abb012e06d89ee167387078ce21c2afbe87cfe", "resposta": "(companheiro; defender; pernambuco)"}
+{"chave": "cac6d26e2e81ced5e6f06fc8dec1b5359efcd484fd46463465b84e159cc53b55", "resposta": "(xavier; ajudar; pernambuco)"}
+{"chave": "068ac3724d78dd1034210e97ca14cb957cdefe5ed3ae137f4f3aca81ad6c252c", "resposta": "(governo; olhar; povo)"}
+{"chave": "417021572901a8a943f6a69befd482f9ce2f22e22839b603e6d5fece1b71926d", "resposta": "(eu; tomar; decisão)"}
+{"chave": "8206265e669abc3deab2b72574fa08f935c55587b33f9db66557795000ac8989", "resposta": "NENHUMA"}
+{"chave": "dd4f8c965384d8779dabc46088fc6edf9564cbee624e7df1946a126d57a13fbc", "resposta": "NENHUMA"}
+{"chave": "611a7c9412a632d2a79fc3531cb7ae64f16a56ecbee33edc94792cae80063180", "resposta": "NENHUMA"}
+{"chave": "8fb6a9a145afea69c40d96620ff4863a82da0b7e111616c760e764649d3fef14", "resposta": "NENHUMA"}
+{"chave": "32cc64b47d6f8879de19e3d6f7b8751079c9cd91a8907a1de79599f1d527a6f1", "resposta": "NENHUMA"}
+{"chave": "3ded958beec03eb44391dcd25aec7afd9444d7bc7e86dfe75c32462f53b4b80f", "resposta": "(eu; ter; você)\n(eu; levar; café)\n(eu; abraçar; você)"}
+{"chave": "48404c14e8853d6a26db227dee84506e2210b6a926f44755d02c081a0bdb367b", "resposta": "(governo; olhar; povo)"}
+{"chave": "6f6d00922715d2b3e7f5646bb8b52f33d9183e87ef8109928f1d06fcd62b614f", "resposta": "NENHUMA"}
+{"chave": "e3a31164e6a9c89301f4cd3bc8879ee4f0d4c5f0831f342231c01717bdbe5ffb", "resposta": "NENHUMA"}
+{"chave": "2451fcaf72751412a77e6b7d2e1f49b6a66296d3672d84ab74a5718293d60b42", "resposta": "NENHUMA"}
+{"chave": "0390294d041f80e14584f5793a0a1b39595e5f8bbe53e4bd4751530424fcf328", "resposta": "NENHUMA"}
