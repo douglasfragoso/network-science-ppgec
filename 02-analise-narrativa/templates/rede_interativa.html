@@ -115,6 +115,27 @@ h2 { margin: 0 0 12px; font: 500 .76rem var(--mono); letter-spacing: .06em; text
 .busca input::placeholder { color: var(--faint); }
 .busca input:focus { border-color: var(--accent); }
 
+.filtros-cab { display: flex; justify-content: space-between; align-items: baseline; }
+.filtros-cab button { font: 400 12px var(--mono); color: var(--muted); transition: color .15s ease-out; }
+.filtros-cab button:hover:not(:disabled) { color: var(--ink); }
+.filtros-cab button:disabled { color: var(--control); cursor: default; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.periodo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .84rem; color: var(--muted); }
+.periodo[hidden] { display: none; }
+.periodo select {
+  flex: 1 1 0; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 0;
+  background: var(--surface); color: var(--ink); font: inherit; outline: none; transition: border-color .15s ease-out;
+}
+.periodo select:focus { border-color: var(--accent); }
+.lista-verbos { list-style: none; margin: 8px 0 0; padding: 0; max-height: 168px; overflow-y: auto; }
+.lista-verbos label { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 3px 8px 3px 2px; font-size: .88rem; cursor: pointer; }
+.lista-verbos label:hover { background: var(--surface); }
+.lista-verbos input { margin: 0; accent-color: var(--accent); }
+.lista-verbos label span:last-child { color: var(--muted); }
+.numeros dd small { font-size: .8rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.recorte-vazio { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; pointer-events: none; margin: 0; font-size: .95rem; color: var(--muted); }
+.recorte-vazio[hidden] { display: none; }
+
 #detalhe { min-height: 132px; }
 #detalhe.entra > * { animation: entra .32s var(--ease) both; }
 
@@ -155,8 +176,8 @@ h3 { margin: 18px 0 6px; font: 500 .76rem var(--mono); letter-spacing: .06em; te
 .trechos blockquote { margin: 0; font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
 .trechos cite { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font: 400 12px/1.5 var(--mono); font-style: normal; color: var(--faint); }
 .trechos cite .v { color: var(--muted); }
-.mais-trechos { margin-top: 4px; padding: 6px 0; font: 400 12px var(--mono); color: var(--muted); transition: color .15s ease-out; }
-.mais-trechos:hover { color: var(--ink); }
+.mais-itens { margin-top: 4px; padding: 6px 0; font: 400 12px var(--mono); color: var(--muted); transition: color .15s ease-out; }
+.mais-itens:hover { color: var(--ink); }
 
 .catalogo-cab, .catalogo button {
   display: grid; grid-template-columns: minmax(0,1fr) 52px 64px; gap: 12px; align-items: center;
@@ -185,10 +206,11 @@ div.vis-tooltip {
 }
 
 @media (max-width: 1000px) {
-  body { overflow: auto; grid-template-rows: auto auto; }
+  body { overflow: auto; grid-template-rows: auto auto; grid-template-columns: minmax(0,1fr); }
   header { flex-wrap: wrap; padding: 12px 16px; gap: 12px 20px; }
   .numeros { margin-left: 0; order: 3; width: 100%; border-top: 1px solid var(--border); }
   .numeros div { flex: 1; padding: 6px 12px; }
+  .numeros dd small { display: block; }
   .titulo { flex: 1 1 0; }
   .tema { margin-left: 0; }
   .barra { left: 16px; right: auto; top: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); }
@@ -216,6 +238,7 @@ div.vis-tooltip {
   <div class="chapa">
     <div id="rede" role="img" aria-label="Rede dirigida de sujeitos e objetos ligados pelos verbos das triplas"></div>
     <div class="carregando" id="carregando">Posicionando os nós…</div>
+    <p class="recorte-vazio" id="recorte-vazio" role="status" hidden>Nenhuma tripla com esses filtros.</p>
     <div class="barra" role="toolbar" aria-label="Navegação da rede">
       <output id="zoom" aria-live="polite">1,0×</output>
       <button type="button" id="mais" aria-label="Aproximar">+</button>
@@ -235,6 +258,15 @@ div.vis-tooltip {
         <li><svg width="22" height="12" aria-hidden="true"><path d="M1 3h20M1 9h20" stroke="currentColor"/><path d="M1 9h20" stroke="currentColor" stroke-width="3"/></svg>Espessura da aresta: nº de triplas do par</li>
         <li><svg width="22" height="12" aria-hidden="true"><path d="M1 6h17" stroke="currentColor"/><path d="M15 2.5l5 3.5-5 3.5z" fill="currentColor"/></svg>Seta: do sujeito para o objeto</li>
       </ul>
+    </section>
+    <section aria-labelledby="h-filtros">
+      <div class="filtros-cab"><h2 id="h-filtros">Filtros</h2><button type="button" id="limpar" disabled>Limpar</button></div>
+      <fieldset id="filtros" disabled aria-labelledby="h-filtros">
+        <div class="periodo" id="periodo"><label for="de">De</label><select id="de"></select><label for="ate">até</label><select id="ate"></select></div>
+        <div class="busca"><input id="busca-verbo" type="search" placeholder="Buscar verbo" aria-label="Buscar verbo pelo nome" autocomplete="off"></div>
+        <ul class="lista-verbos" id="verbos" aria-label="Verbos"></ul>
+        <p class="sem-resultado" id="sem-verbo" hidden>Nenhum verbo com esse nome no período.</p>
+      </fieldset>
     </section>
     <section aria-labelledby="h-detalhe">
       <h2 id="h-detalhe">Seleção</h2>
@@ -259,16 +291,62 @@ const DADOS = /*__DADOS__*/;
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const raiz = document.documentElement;
 
-  const nosPorId = new Map(DADOS.nodes.map((n) => [n.id, n]));
-  const arestasPorId = new Map(DADOS.edges.map((e) => [e.id, e]));
+  const semAcento = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  // --- filtros e recorte: com filtro, a página inteira (rede, rótulos, painel, lista, contadores) lê só do recorte
+  const triplas = DADOS.edges.flatMap((e) => e.triplas.map(([verbo, post, data]) => ({ verbo, post, mes: data.slice(0, 7) })));
+  const meses = [...new Set(triplas.map((t) => t.mes).filter(Boolean))].sort();
+  const MES0 = meses[0] || "", MES1 = meses[meses.length - 1] || "";
+  const filtro = { verbos: new Set(), de: MES0, ate: MES1 };
+  const temPeriodo = () => filtro.de !== MES0 || filtro.ate !== MES1;
+  const temFiltro = () => filtro.verbos.size > 0 || temPeriodo();
+  // sem data, a tripla só fica de fora quando há período escolhido
+  const noPeriodo = (mes) => !temPeriodo() || (!!mes && mes >= filtro.de && mes <= filtro.ate);
+  const montar = (nodes, edges, numeros) => ({ nodes, edges, numeros,
+    grauMin: Math.min(...nodes.map((n) => n.grau)), grauMax: Math.max(...nodes.map((n) => n.grau)), pesoMax: Math.max(...edges.map((e) => e.peso)),
+    nosPorId: new Map(nodes.map((n) => [n.id, n])), arestasPorId: new Map(edges.map((e) => [e.id, e])),
+    nosPorGrau: [...nodes].sort((a, b) => b.grau - a.grau), arestasPorPeso: [...edges].sort((a, b) => b.peso - a.peso) });
+  const COMPLETO = montar(DADOS.nodes, DADOS.edges, DADOS.meta);
+  const recorte = () => {
+    if (!temFiltro()) return COMPLETO;
+    const edges = [], posts = new Set(), saida = new Map(), entrada = new Map();
+    let total = 0;
+    for (const e of DADOS.edges) {
+      const ts = e.triplas.filter(([v, , data]) => (!filtro.verbos.size || filtro.verbos.has(v)) && noPeriodo(data.slice(0, 7)));
+      if (!ts.length) continue;
+      const verbos = new Map(), porTrecho = new Map();
+      for (const [v, , , i] of ts) {
+        verbos.set(v, (verbos.get(v) || 0) + 1);
+        if (i >= 0) porTrecho.set(i, (porTrecho.get(i) || new Set()).add(v));
+      }
+      const doPar = [...new Set(ts.map((t) => t[1]))].sort();
+      doPar.forEach((p) => posts.add(p));
+      total += ts.length;
+      saida.set(e.from, (saida.get(e.from) || 0) + ts.length);
+      entrada.set(e.to, (entrada.get(e.to) || 0) + ts.length);
+      edges.push({ id: e.id, from: e.from, to: e.to, peso: ts.length, posts: doPar,
+        verbos: [...verbos].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)),
+        passiva: ts.filter((t) => t[4]).length, negacao: ts.filter((t) => t[5]).length,
+        trechos: [...porTrecho.keys()].sort((a, b) => a - b).map((i) => { const [texto, post, , data] = e.trechos[i]; return [texto, post, [...porTrecho.get(i)].sort(), data]; }) });
+    }
+    const nodes = DADOS.nodes.filter((n) => saida.has(n.id) || entrada.has(n.id)).map((n) => {
+      const s = saida.get(n.id) || 0, t = entrada.get(n.id) || 0;
+      return { id: n.id, grau: s + t, tend: s / (s + t), saida: s, entrada: t };
+    });
+    return montar(nodes, edges, { nos: nodes.length, pares: edges.length, triplas: total, posts: posts.size });
+  };
+  let R = COMPLETO;
   const rotulo = (id) => id.startsWith("persona:") ? "persona · " + id.slice(8) : id;
   const verbosTexto = (e) => e.verbos.map(([v]) => v).join(" - ");
 
   // --- cabeçalho
   $("#rodada").textContent = DADOS.meta.rodada;
-  for (const [k, v] of [["nós", DADOS.meta.nos], ["pares", DADOS.meta.pares], ["triplas", DADOS.meta.triplas], ["posts", DADOS.meta.posts]]) {
-    const d = el("div"); d.append(el("dt", null, k), el("dd", null, fmt(v))); $("#numeros").append(d);
-  }
+  const desenharNumeros = () => $("#numeros").replaceChildren(...[["nós", "nos"], ["pares", "pares"], ["triplas", "triplas"], ["posts", "posts"]].map(([k, c]) => {
+    const d = el("div"), dd = el("dd", null, fmt(R.numeros[c]));
+    if (temFiltro()) dd.append(el("small", null, " de " + fmt(DADOS.meta[c])));
+    d.append(el("dt", null, k), dd); return d;
+  }));
+  desenharNumeros();
 
   // --- cores a partir dos tokens do tema
   let P = {};
@@ -284,7 +362,6 @@ const DADOS = /*__DADOS__*/;
 
   // --- rede
   let sel = null; // {tipo:"no"|"aresta", id}
-  const pMax = Math.max(...DADOS.edges.map((e) => e.peso));
   const modoNo = new Map(), modoAresta = new Map();
   const estiloNo = (n, modo = modoNo.get(n.id) || "normal") => {
     modoNo.set(n.id, modo);
@@ -300,22 +377,25 @@ const DADOS = /*__DADOS__*/;
   };
 
   lerTokens();
-  const nos = new vis.DataSet(DADOS.nodes.map((n) => ({
-    id: n.id, value: Math.sqrt(n.grau),
+  // tamanho e espessura na escala do que está na tela: num recorte pequeno, nós e arestas continuam visíveis
+  const fracao = (g) => { const a = Math.sqrt(R.grauMin), b = Math.sqrt(R.grauMax); return b > a ? (Math.sqrt(g) - a) / (b - a) : 0.5; };
+  const visNo = (n) => ({ id: n.id, size: 5 + 21 * fracao(n.grau),
     title: `${rotulo(n.id)}\ngrau ponderado ${fmt(n.grau)} · tendência agente ${fmt(n.tend, 2)}`,
-    ...estiloNo(n, "normal") })));
+    ...estiloNo(n, "normal") });
+  const nos = new vis.DataSet(DADOS.nodes.map(visNo));
   // mola mais longa em volta dos hubs: as folhas de um nó com muitos vizinhos ganham espaço para o rótulo
   const vizinhos = new Map();
   for (const e of DADOS.edges) for (const id of [e.from, e.to]) vizinhos.set(id, (vizinhos.get(id) || 0) + 1);
-  const arestas = new vis.DataSet(DADOS.edges.map((e) => ({
-    id: e.id, from: e.from, to: e.to, width: 0.8 + 3.2 * e.peso / pMax,
+  const visAresta = (e) => ({
+    id: e.id, from: e.from, to: e.to, width: 0.8 + 3.2 * e.peso / R.pesoMax,
     length: 110 + 42 * Math.sqrt(Math.max(vizinhos.get(e.from), vizinhos.get(e.to))),
     title: `${rotulo(e.from)} → ${rotulo(e.to)}\n${verbosTexto(e)}\n${e.peso} tripla${e.peso > 1 ? "s" : ""}`,
-    ...estiloAresta(e, "normal") })));
+    ...estiloAresta(e, "normal") });
+  const arestas = new vis.DataSet(DADOS.edges.map(visAresta));
 
   const rede = new vis.Network($("#rede"), { nodes: nos, edges: arestas }, {
-    layout: { randomSeed: DADOS.meta.seed, improvedLayout: true },
-    nodes: { shape: "dot", scaling: { min: 5, max: 26, label: { enabled: false } } },
+    layout: { randomSeed: DADOS.meta.seed, improvedLayout: false },
+    nodes: { shape: "dot" },
     edges: { arrows: { to: { enabled: true, scaleFactor: 0.4 } }, smooth: { type: "continuous" }, selectionWidth: 1, hoverWidth: 0.5 },
     physics: { barnesHut: { gravitationalConstant: -9000, centralGravity: 0.4, springLength: 240, springConstant: 0.03, avoidOverlap: 0.4 },
                stabilization: { iterations: 400, updateInterval: 25 } },
@@ -326,16 +406,18 @@ const DADOS = /*__DADOS__*/;
   // Ordem de prioridade: nó selecionado, nós por grau, verbos por peso. Um rótulo que bateria
   // num já desenhado fica de fora (aparece ao aproximar o zoom, no tooltip e no painel).
   const FONTE = "Geist, 'Segoe UI', system-ui, sans-serif";
-  const nosPorGrau = [...DADOS.nodes].sort((a, b) => b.grau - a.grau);
-  const arestasPorPeso = [...DADOS.edges].sort((a, b) => b.peso - a.peso);
   const pontoNaAresta = (e, t, pos) => {
     const obj = rede.body.edges[e.id];
     if (obj && obj.edgeType && obj.edgeType.getPoint) return obj.edgeType.getPoint(t);
     const a = pos[e.from], b = pos[e.to];
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
   };
+  let rotulosNaTela = []; // [x0, y0, x1, y1, seleção] do último desenho: clicar num rótulo seleciona o nó ou a aresta
+  let centroDaVista = null;
   const POSICOES_VERBO = [0.5, 0.4, 0.6, 0.32, 0.68];
+  let trocando = false; // o vis redesenha no meio da troca de filtro, quando a rede e o recorte ainda não batem
   rede.on("afterDrawing", (ctx) => {
+    if (trocando) return;
     const r = window.devicePixelRatio || 1;
     ctx.save();
     ctx.setTransform(r, 0, 0, r, 0, 0);
@@ -343,9 +425,9 @@ const DADOS = /*__DADOS__*/;
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     const ocupado = [];
-    const reservar = (x0, y0, x1, y1) => {
+    const reservar = (x0, y0, x1, y1, alvo) => {
       for (const b of ocupado) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false;
-      ocupado.push([x0, y0, x1, y1]);
+      ocupado.push([x0, y0, x1, y1, alvo]);
       return true;
     };
     const escalaAgora = rede.getScale();
@@ -362,7 +444,7 @@ const DADOS = /*__DADOS__*/;
       // abaixo do nó; se não couber, acima, à direita ou à esquerda
       const d = raio + 3, h = tam / 2;
       const opcoes = [[c.x, c.y + d + h], [c.x, c.y - d - h], [c.x + d + w / 2 + 2, c.y], [c.x - d - w / 2 - 2, c.y]];
-      const lugar = opcoes.find(([x, y]) => reservar(x - w / 2 - 2, y - h, x + w / 2 + 2, y + h));
+      const lugar = opcoes.find(([x, y]) => reservar(x - w / 2 - 2, y - h, x + w / 2 + 2, y + h, { tipo: "no", id: n.id }));
       if (!lugar) return;
       ctx.lineWidth = 4; ctx.strokeStyle = P.ground; ctx.strokeText(texto, lugar[0], lugar[1]);
       ctx.fillStyle = P.ink; ctx.fillText(texto, lugar[0], lugar[1]);
@@ -375,7 +457,7 @@ const DADOS = /*__DADOS__*/;
       let c = null;
       for (const t of POSICOES_VERBO) {
         const q = rede.canvasToDOM(pontoNaAresta(e, t, pos));
-        if (reservar(q.x - w / 2 - 4, q.y - 8, q.x + w / 2 + 4, q.y + 8)) { c = q; break; }
+        if (reservar(q.x - w / 2 - 4, q.y - 8, q.x + w / 2 + 4, q.y + 8, { tipo: "aresta", id: e.id })) { c = q; break; }
       }
       if (!c) return;
       const x0 = c.x - w / 2 - 4, y0 = c.y - 8, x1 = c.x + w / 2 + 4, y1 = c.y + 8;
@@ -386,53 +468,92 @@ const DADOS = /*__DADOS__*/;
     };
     if (sel) {
       // com seleção: o nó (ou as duas pontas da aresta) primeiro, depois os verbos, depois os vizinhos
-      const principais = sel.tipo === "no" ? [nosPorId.get(sel.id)]
-        : [arestasPorId.get(sel.id).from, arestasPorId.get(sel.id).to].map((id) => nosPorId.get(id));
+      const principais = sel.tipo === "no" ? [R.nosPorId.get(sel.id)]
+        : [R.arestasPorId.get(sel.id).from, R.arestasPorId.get(sel.id).to].map((id) => R.nosPorId.get(id));
       principais.forEach(desenharNo);
-      arestasPorPeso.filter((e) => modoAresta.get(e.id) === "foco").forEach(desenharVerbo);
-      nosPorGrau.filter((n) => !principais.includes(n)).forEach(desenharNo);
+      R.arestasPorPeso.filter((e) => modoAresta.get(e.id) === "foco").forEach(desenharVerbo);
+      R.nosPorGrau.filter((n) => !principais.includes(n)).forEach(desenharNo);
     } else {
-      nosPorGrau.forEach(desenharNo);
-      arestasPorPeso.forEach(desenharVerbo);
+      R.nosPorGrau.forEach(desenharNo);
+      R.arestasPorPeso.forEach(desenharVerbo);
     }
     ctx.restore();
+    rotulosNaTela = ocupado;
+    centroDaVista = rede.getViewPosition();
   });
 
-  let escalaBase = 1;
+  // escala que mostra a rede inteira (a mesma conta do fit do vis): é ela que vale 1,0× e muda com o tamanho da janela
+  let escalaBase = 1, largura = 1, altura = 1;
+  const medirBase = () => {
+    const { clientWidth: w, clientHeight: h } = $("#rede canvas");
+    if (!w || !h) return;
+    if (R === COMPLETO) { // no recorte faltam nós: vale a última medida da rede inteira
+      const cx = R.nodes.map((n) => rede.getBoundingBox(n.id));
+      largura = Math.max(...cx.map((c) => c.right)) - Math.min(...cx.map((c) => c.left));
+      altura = Math.max(...cx.map((c) => c.bottom)) - Math.min(...cx.map((c) => c.top));
+    }
+    escalaBase = Math.min(w / (1.1 * largura), h / (1.1 * altura), 1);
+  };
   const zoomTxt = () => { $("#zoom").textContent = fmt(rede.getScale() / escalaBase, 1) + "×"; };
   const anim = (ms = 520) => calmo ? false : { duration: ms, easingFunction: "easeOutCubic" };
   rede.on("stabilizationProgress", (p) => { $("#carregando").textContent = `Posicionando os nós… ${Math.round(100 * p.iterations / p.total)}%`; });
   rede.once("stabilizationIterationsDone", () => {
     rede.setOptions({ physics: false });
     rede.fit({ animation: false });
-    escalaBase = rede.getScale();
+    medirBase();
     zoomTxt();
+    // o vis ajusta a escala da vista logo depois deste evento
+    rede.on("resize", () => { medirBase(); requestAnimationFrame(zoomTxt); });
     const aviso = $("#carregando");
     aviso.classList.add("fim");
     setTimeout(() => { aviso.hidden = true; }, calmo ? 0 : 320);
     $("#rede").classList.add("pronta");
+    $("#filtros").disabled = false;
     lerHash();
+    window.addEventListener("hashchange", lerHash);
   });
-  rede.on("zoom", zoomTxt);
-  rede.on("dragEnd", zoomTxt);
+  // entre metade e 12 vezes a rede inteira: além disso a rede some da tela
+  const limitarEscala = (s) => Math.min(Math.max(s, escalaBase * 0.5), escalaBase * 12);
+  rede.on("zoom", () => {
+    const s = rede.getScale(), dentro = limitarEscala(s);
+    if (s !== dentro) rede.moveTo({ scale: dentro, position: centroDaVista });
+    zoomTxt();
+  });
+  rede.on("animationFinished", zoomTxt);
+  // arrastar um nó faz o vis selecioná-lo: ao soltar, a rede volta a mostrar a seleção do painel
+  rede.on("dragEnd", () => { zoomTxt(); refletirSelecao(); });
 
-  const zoomPara = (f) => rede.moveTo({ scale: rede.getScale() * f, animation: anim(260) });
+  const zoomPara = (f) => { rede.moveTo({ scale: limitarEscala(rede.getScale() * f), animation: anim(260) }); if (calmo) zoomTxt(); };
   $("#mais").onclick = () => zoomPara(1.4);
   $("#menos").onclick = () => zoomPara(1 / 1.4);
-  $("#original").onclick = () => { rede.fit({ animation: anim() }); setTimeout(zoomTxt, calmo ? 0 : 540); };
+  $("#original").onclick = () => {
+    if (!R.nodes.length) return;
+    medirBase(); // arrastar nós também muda o tamanho da rede
+    enquadrarTudo();
+  };
+  // fora da rede o vis não recebe mais o mouse: um movimento longe dela fecha o tooltip e apaga o realce
+  $("#rede").addEventListener("mouseleave", () => {
+    $("#rede canvas").dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: -1e5, clientY: -1e5 }));
+  });
   $("#enquadrar").onclick = () => enquadrar();
 
   // --- seleção
   const enquadrar = () => {
     if (!sel) return;
-    const ids = sel.tipo === "no" ? [sel.id, ...rede.getConnectedNodes(sel.id)] : rede.getConnectedNodes(sel.id);
+    enquadrarNos(sel.tipo === "no" ? [sel.id, ...rede.getConnectedNodes(sel.id)] : rede.getConnectedNodes(sel.id));
+  };
+  const enquadrarTudo = () => {
+    if (R !== COMPLETO) return enquadrarNos(R.nodes.map((n) => n.id), 90, 60);
+    rede.fit({ animation: anim() });
+    if (calmo) zoomTxt();
+  };
+  const enquadrarNos = (ids, folgaX = 150, folgaY = 150) => { // px de margem para os rótulos
     // enquadra pela caixa das posições (o fit do vis-network conta a caixa dos rótulos e descentraliza)
     const pos = Object.values(rede.getPositions(ids));
     const xs = pos.map((q) => q.x), ys = pos.map((q) => q.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const caixa = $("#rede").getBoundingClientRect();
-    const folga = 150; // px de margem para os rótulos
-    const scale = Math.min(escalaBase * 3, (caixa.width - 2 * folga) / Math.max(x1 - x0, 1), (caixa.height - 2 * folga) / Math.max(y1 - y0, 1));
+    const scale = Math.min(escalaBase * 3, (caixa.width - 2 * folgaX) / Math.max(x1 - x0, 1), (caixa.height - 2 * folgaY) / Math.max(y1 - y0, 1));
     rede.moveTo({ position: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, scale: Math.max(scale, escalaBase), animation: anim() });
     setTimeout(zoomTxt, calmo ? 0 : 540);
   };
@@ -442,43 +563,117 @@ const DADOS = /*__DADOS__*/;
       focoNos = new Set([sel.id, ...rede.getConnectedNodes(sel.id)]);
       focoArestas = new Set(rede.getConnectedEdges(sel.id));
     } else if (sel) {
-      const e = arestasPorId.get(sel.id);
+      const e = R.arestasPorId.get(sel.id);
       focoNos = new Set([e.from, e.to]); focoArestas = new Set([e.id]);
     }
-    nos.update(DADOS.nodes.map((n) => estiloNo(n, !focoNos ? "normal" : (sel.tipo === "no" && n.id === sel.id) ? "foco" : focoNos.has(n.id) ? "normal" : "apagado")));
-    arestas.update(DADOS.edges.map((e) => estiloAresta(e, !focoArestas ? "normal" : focoArestas.has(e.id) ? "foco" : "apagado")));
+    nos.update(R.nodes.map((n) => estiloNo(n, !focoNos ? "normal" : (sel.tipo === "no" && n.id === sel.id) ? "foco" : focoNos.has(n.id) ? "normal" : "apagado")));
+    arestas.update(R.edges.map((e) => estiloAresta(e, !focoArestas ? "normal" : focoArestas.has(e.id) ? "foco" : "apagado")));
+  };
+  const refletirSelecao = () => {
+    if (!sel) rede.unselectAll();
+    else if (sel.tipo === "no") rede.selectNodes([sel.id], false);
+    else rede.selectEdges([sel.id]);
+  };
+  // rola até a seção Seleção quando o título dela está fora da vista ou na metade de baixo do painel. Em tela estreita quem rola é a página, e só
+  // na escolha feita pela lista: num toque na rede, ela continua na tela
+  const mostrarSelecao = (pelaLista) => {
+    const painel = $("aside");
+    if (getComputedStyle(painel).overflowY === "visible") {
+      const topo = $("#h-detalhe").closest("section").getBoundingClientRect().top;
+      if (pelaLista && (topo < 0 || topo > innerHeight - 80)) scrollBy(0, topo);
+      return;
+    }
+    const p = painel.getBoundingClientRect(), topo = $("#h-detalhe").closest("section").getBoundingClientRect().top;
+    if (topo < p.top || topo > p.top + p.height / 2) painel.scrollTop += topo - p.top;
   };
   const selecionar = (novo, { mover = false, hash = true } = {}) => {
     sel = novo;
     aplicarEstilo();
-    if (sel) {
-      if (sel.tipo === "no") rede.selectNodes([sel.id], false); else rede.selectEdges([sel.id]);
-      if (mover) enquadrar();
-    } else rede.unselectAll();
+    refletirSelecao();
+    if (sel && mover) enquadrar();
     $("#enquadrar").disabled = !sel;
-    for (const b of document.querySelectorAll(".catalogo button"))
-      b.setAttribute("aria-current", String(!!sel && sel.tipo === "no" && b.dataset.id === sel.id));
+    marcarCatalogo();
     desenharDetalhe();
-    if (hash) history.replaceState(null, "", sel ? "#" + (sel.tipo === "no" ? "no=" : "aresta=") + encodeURIComponent(sel.id) : location.pathname + location.search);
+    if (sel) mostrarSelecao(mover && hash);
+    if (hash) gravarHash();
+  };
+  // o link guarda a seleção e os filtros: #no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12
+  const gravarHash = () => {
+    const h = [];
+    if (sel) h.push([sel.tipo, sel.id]);
+    for (const v of filtro.verbos) h.push(["verbo", v]);
+    if (temPeriodo()) h.push(["de", filtro.de], ["ate", filtro.ate]);
+    history.replaceState(null, "", h.length ? "#" + h.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&") : location.pathname + location.search);
+  };
+
+  // --- aplicar os filtros: o que está fora sai da rede e volta na mesma posição
+  const posicoes = new Map();
+  const aplicarFiltros = ({ hash = true } = {}) => {
+    trocando = true;
+    R = recorte();
+    for (const [id, q] of Object.entries(rede.getPositions())) posicoes.set(id, q);
+    arestas.remove(arestas.getIds().filter((id) => !R.arestasPorId.has(id)));
+    nos.remove(nos.getIds().filter((id) => !R.nosPorId.has(id)));
+    nos.update(R.nodes.map((n) => nos.get(n.id) ? visNo(n) : { ...visNo(n), ...posicoes.get(n.id) }));
+    arestas.update(R.edges.map(visAresta));
+    $("#recorte-vazio").hidden = R.nodes.length > 0;
+    $("#limpar").disabled = !temFiltro();
+    desenharNumeros();
+    montarCatalogo();
+    const fica = !sel || (sel.tipo === "no" ? R.nosPorId : R.arestasPorId).has(sel.id);
+    if (!fica) selecionar(null, { hash: false });
+    else { aplicarEstilo(); refletirSelecao(); desenharDetalhe(); }
+    trocando = false;
+    rede.redraw();
+    // enquadra o recorte; com um nó ou aresta em seleção, a vista só muda se não sobrou nenhum nó nela
+    const { clientWidth: w, clientHeight: h } = $("#rede canvas");
+    const aVista = R.nodes.some((n) => { const q = rede.canvasToDOM(posicoes.get(n.id)); return q.x > 0 && q.y > 0 && q.x < w && q.y < h; });
+    if (R.nodes.length && (!sel || !aVista)) enquadrarTudo();
+    if (hash) gravarHash();
   };
   rede.on("click", (p) => {
-    if (p.nodes.length) selecionar({ tipo: "no", id: p.nodes[0] });
+    const { x, y } = p.pointer.DOM;
+    const rotuloClicado = rotulosNaTela.find(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+    // a etiqueta do verbo é opaca e fica por cima dos nós: ela vale antes do nó que estiver embaixo
+    if (rotuloClicado && rotuloClicado[4].tipo === "aresta") selecionar(rotuloClicado[4]);
+    else if (p.nodes.length) selecionar({ tipo: "no", id: p.nodes[0] });
+    else if (rotuloClicado) selecionar(rotuloClicado[4]);
     else if (p.edges.length) selecionar({ tipo: "aresta", id: p.edges[0] });
     else selecionar(null);
   });
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && sel) { selecionar(null); if (document.activeElement === $("#busca")) $("#busca").blur(); }
+    if (ev.key !== "Escape" || ev.target.tagName === "SELECT") return; // na lista de meses, Esc só fecha a lista
+    if (sel) selecionar(null);
+    if (document.activeElement === $("#busca")) { $("#busca").value = ""; filtrarCatalogo(); $("#busca").blur(); }
+    if (document.activeElement === $("#busca-verbo")) { $("#busca-verbo").value = ""; buscarVerbo(); $("#busca-verbo").blur(); }
   });
   const lerHash = () => {
-    const m = location.hash.match(/^#(no|aresta)=(.+)$/);
-    if (!m) return;
-    const id = decodeURIComponent(m[2]);
-    if (m[1] === "no" && nosPorId.has(id)) selecionar({ tipo: "no", id }, { mover: true, hash: false });
-    if (m[1] === "aresta" && arestasPorId.has(id)) selecionar({ tipo: "aresta", id }, { mover: true, hash: false });
+    const h = new URLSearchParams(location.hash.slice(1)), no = h.get("no"), aresta = h.get("aresta");
+    const tinha = temFiltro(), mes = (k, padrao) => meses.includes(h.get(k)) ? h.get(k) : padrao;
+    filtro.verbos = new Set(h.getAll("verbo").filter((v) => contagemTotal.has(v)));
+    filtro.de = mes("de", MES0); filtro.ate = mes("ate", MES1);
+    if (filtro.de > filtro.ate) filtro.ate = filtro.de;
+    if (tinha || temFiltro()) { montarFiltros(); aplicarFiltros({ hash: false }); }
+    if (R.nosPorId.has(no)) selecionar({ tipo: "no", id: no }, { mover: true, hash: false });
+    else if (R.arestasPorId.has(aresta)) selecionar({ tipo: "aresta", id: aresta }, { mover: true, hash: false });
+    else if (sel) selecionar(null, { hash: false });
   };
 
   // --- painel de detalhe
   const celulas = (pares) => { const dl = el("dl", "celulas"); for (const [k, v] of pares) { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); dl.append(d); } return dl; };
+  // põe os itens na lista de 8 em 8, com um botão para mostrar os seguintes
+  const PASSO = 8;
+  const paginar = (box, ul, itens, criar) => {
+    let n = 0;
+    const mais = el("button", "mais-itens"); mais.type = "button";
+    const mostrar = () => {
+      itens.slice(n, n + PASSO).forEach((x) => ul.append(criar(x))); n = Math.min(n + PASSO, itens.length);
+      if (n < itens.length) mais.textContent = `Mostrar mais ${Math.min(PASSO, itens.length - n)} de ${itens.length - n} restantes`;
+      else mais.remove();
+    };
+    mais.onclick = mostrar;
+    box.append(ul, mais); mostrar();
+  };
   const linhaAresta = (e, outro, prefixo) => {
     const li = el("li"), b = el("button");
     b.type = "button";
@@ -489,25 +684,26 @@ const DADOS = /*__DADOS__*/;
   const desenharDetalhe = () => {
     const box = $("#detalhe");
     box.replaceChildren();
+    const comFiltro = temFiltro() ? " · com os filtros" : "";
     box.classList.remove("entra"); void box.offsetWidth; box.classList.add("entra");
     if (!sel) { box.append(el("p", "vazio", "Clique num nó ou numa aresta, ou escolha um nó na lista, para ver as relações e as sentenças de origem.")); return; }
     if (sel.tipo === "no") {
-      const n = nosPorId.get(sel.id);
-      const saem = DADOS.edges.filter((e) => e.from === n.id).sort((a, b) => b.peso - a.peso);
-      const entram = DADOS.edges.filter((e) => e.to === n.id).sort((a, b) => b.peso - a.peso);
-      box.append(el("p", "nome", rotulo(n.id)), el("p", "meta", `tendência agente ${fmt(n.tend, 2)}`));
+      const n = R.nosPorId.get(sel.id);
+      const saem = R.arestasPorPeso.filter((e) => e.from === n.id);
+      const entram = R.arestasPorPeso.filter((e) => e.to === n.id);
+      box.append(el("p", "nome", rotulo(n.id)), el("p", "meta", `tendência agente ${fmt(n.tend, 2)}${comFiltro}`));
       const r = el("div", "ponto-regua"); r.setAttribute("aria-hidden", "true");
       const ponto = el("i"); ponto.style.left = (100 * n.tend) + "%"; ponto.style.background = corTend(n.tend);
       r.append(el("b"), ponto);
       box.append(r, celulas([["grau ponderado", fmt(n.grau)], ["triplas como sujeito", fmt(n.saida)], ["triplas como objeto", fmt(n.entrada)]]));
-      if (saem.length) { box.append(el("h3", null, `Faz · ${saem.length} objeto${saem.length > 1 ? "s" : ""}`)); const ul = el("ul", "lista"); saem.forEach((e) => ul.append(linhaAresta(e, e.to, "→ "))); box.append(ul); }
-      if (entram.length) { box.append(el("h3", null, `Sofre · ${entram.length} sujeito${entram.length > 1 ? "s" : ""}`)); const ul = el("ul", "lista"); entram.forEach((e) => ul.append(linhaAresta(e, e.from, "← "))); box.append(ul); }
+      if (saem.length) { box.append(el("h3", null, `Faz · ${saem.length} objeto${saem.length > 1 ? "s" : ""}`)); paginar(box, el("ul", "lista"), saem, (e) => linhaAresta(e, e.to, "→ ")); }
+      if (entram.length) { box.append(el("h3", null, `Sofre · ${entram.length} sujeito${entram.length > 1 ? "s" : ""}`)); paginar(box, el("ul", "lista"), entram, (e) => linhaAresta(e, e.from, "← ")); }
     } else {
-      const e = arestasPorId.get(sel.id);
+      const e = R.arestasPorId.get(sel.id);
       const nome = el("p", "nome");
       const a = el("span", null, rotulo(e.from)), s = el("span", "seta", "→"), b = el("span", null, rotulo(e.to));
       nome.append(a, s, b);
-      box.append(nome, el("p", "meta", `${e.peso} tripla${e.peso > 1 ? "s" : ""} em ${e.posts.length} post${e.posts.length > 1 ? "s" : ""}`));
+      box.append(nome, el("p", "meta", `${e.peso} tripla${e.peso > 1 ? "s" : ""} em ${e.posts.length} post${e.posts.length > 1 ? "s" : ""}${comFiltro}`));
       box.append(el("h3", null, "Verbos"));
       for (const [v, c] of e.verbos) { const d = el("div", "verbo-linha"); d.append(el("span", null, v), el("span", null, `${c}×`)); box.append(d); }
       const marcas = [];
@@ -517,21 +713,13 @@ const DADOS = /*__DADOS__*/;
       const trechos = e.trechos || [];
       if (trechos.length) {
         box.append(el("h3", null, `Sentenças de origem · ${trechos.length}`));
-        const ul = el("ul", "trechos"), PASSO = 8;
-        const item = ([texto, post, verbos]) => {
+        const item = ([texto, post, verbos, data]) => {
           const li = el("li"), q = el("blockquote", null, texto), c = el("cite");
+          if (data) c.append(el("span", null, data.split("-").reverse().join("/")));
           c.append(el("span", null, "post " + post), el("span", "v", verbos.join(" · ")));
           li.append(q, c); return li;
         };
-        let n = 0;
-        const mais = el("button", "mais-trechos"); mais.type = "button";
-        const mostrar = () => {
-          trechos.slice(n, n + PASSO).forEach((t) => ul.append(item(t))); n = Math.min(n + PASSO, trechos.length);
-          if (n < trechos.length) mais.textContent = `Mostrar mais ${Math.min(PASSO, trechos.length - n)} de ${trechos.length - n} restantes`;
-          else mais.remove();
-        };
-        mais.onclick = mostrar;
-        box.append(ul, mais); mostrar();
+        paginar(box, el("ul", "trechos"), trechos, item);
       } else {
         box.append(el("h3", null, "Posts de origem"));
         const ul = el("ul", "posts"); e.posts.forEach((p) => ul.append(el("li", null, p))); box.append(ul);
@@ -547,28 +735,72 @@ const DADOS = /*__DADOS__*/;
   };
 
   // --- catálogo de nós
-  const ordenados = [...DADOS.nodes].sort((a, b) => b.grau - a.grau || a.id.localeCompare(b.id, "pt-BR"));
   const cat = $("#catalogo");
-  for (const n of ordenados) {
-    const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = n.id; b.dataset.busca = rotulo(n.id).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const linhaNo = (n) => {
+    const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = n.id; b.dataset.busca = semAcento(rotulo(n.id));
     const mini = el("span", "mini"), i = el("i"); i.style.left = (100 * n.tend) + "%"; mini.append(i); mini.setAttribute("aria-label", `tendência agente ${fmt(n.tend, 2)}`);
     b.append(el("span", "n", rotulo(n.id)), el("span", "g", fmt(n.grau)), mini);
     b.onclick = () => selecionar({ tipo: "no", id: n.id }, { mover: true });
-    li.append(b); cat.append(li);
-  }
+    li.append(b); return li;
+  };
   const vazioBusca = el("p", "sem-resultado", "Nenhum nó com esse nome."); vazioBusca.hidden = true; cat.after(vazioBusca);
-  const pintarMini = () => { for (const b of cat.querySelectorAll("button")) b.querySelector(".mini i").style.background = corTend(nosPorId.get(b.dataset.id).tend); };
-  pintarMini();
-  $("#busca").addEventListener("input", (ev) => {
-    const q = ev.target.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const pintarMini = () => { for (const b of cat.querySelectorAll("button")) b.querySelector(".mini i").style.background = corTend(R.nosPorId.get(b.dataset.id).tend); };
+  const marcarCatalogo = () => { for (const b of cat.querySelectorAll("button")) b.setAttribute("aria-current", String(!!sel && sel.tipo === "no" && b.dataset.id === sel.id)); };
+  const filtrarCatalogo = () => {
+    const q = semAcento($("#busca").value);
     let n = 0;
     for (const li of cat.children) { const ok = !q || li.firstChild.dataset.busca.includes(q); li.hidden = !ok; n += ok; }
+    vazioBusca.textContent = q ? "Nenhum nó com esse nome" + (temFiltro() ? " com esses filtros." : ".") : "Nenhum nó com esses filtros.";
     vazioBusca.hidden = n > 0;
-  });
+  };
+  const montarCatalogo = () => {
+    cat.replaceChildren(...[...R.nodes].sort((a, b) => b.grau - a.grau || a.id.localeCompare(b.id, "pt-BR")).map(linhaNo));
+    pintarMini(); marcarCatalogo(); filtrarCatalogo();
+  };
+  montarCatalogo();
+  $("#busca").addEventListener("input", filtrarCatalogo);
   $("#busca").addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
     const primeiro = [...cat.children].find((li) => !li.hidden);
     if (primeiro) primeiro.firstChild.click();
+  });
+
+  // --- filtros: verbos somam entre si (OU) e se combinam com o período (E)
+  const contagemTotal = new Map();
+  for (const t of triplas) contagemTotal.set(t.verbo, (contagemTotal.get(t.verbo) || 0) + 1);
+  const nomeMes = (m) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][m.slice(5) - 1] + "/" + m.slice(0, 4);
+  for (const s of [$("#de"), $("#ate")]) s.append(...meses.map((m) => new Option(nomeMes(m), m)));
+  $("#periodo").hidden = meses.length < 2;
+  const buscarVerbo = () => {
+    const q = semAcento($("#busca-verbo").value);
+    let n = 0;
+    for (const li of $("#verbos").children) { const ok = semAcento(li.dataset.verbo).includes(q); li.hidden = !ok; n += ok; }
+    $("#sem-verbo").hidden = n > 0;
+  };
+  // refeita quando o período muda: a contagem é a do período, e os verbos marcados vêm primeiro
+  const montarFiltros = () => {
+    $("#de").value = filtro.de; $("#ate").value = filtro.ate;
+    const conta = new Map([...filtro.verbos].map((v) => [v, 0]));
+    for (const t of triplas) if (noPeriodo(t.mes)) conta.set(t.verbo, (conta.get(t.verbo) || 0) + 1);
+    const marcado = (v) => filtro.verbos.has(v);
+    $("#verbos").replaceChildren(...[...conta].sort(([a, x], [b, y]) => marcado(b) - marcado(a) || y - x || a.localeCompare(b, "pt-BR")).map(([v, c]) => {
+      const li = el("li"), l = el("label"), i = el("input"); i.type = "checkbox"; i.checked = marcado(v); li.dataset.verbo = v;
+      i.onchange = () => { if (i.checked) filtro.verbos.add(v); else filtro.verbos.delete(v); aplicarFiltros(); };
+      l.append(i, el("span", null, v), el("span", null, fmt(c))); li.append(l); return li;
+    }));
+    $("#verbos").scrollTop = 0;
+    buscarVerbo();
+  };
+  montarFiltros();
+  // se um limite passar do outro, o outro acompanha
+  $("#de").onchange = () => { filtro.de = $("#de").value; if (filtro.ate < filtro.de) filtro.ate = filtro.de; montarFiltros(); aplicarFiltros(); };
+  $("#ate").onchange = () => { filtro.ate = $("#ate").value; if (filtro.de > filtro.ate) filtro.de = filtro.ate; montarFiltros(); aplicarFiltros(); };
+  $("#limpar").onclick = () => { filtro.verbos.clear(); filtro.de = MES0; filtro.ate = MES1; $("#busca-verbo").value = ""; montarFiltros(); aplicarFiltros(); };
+  $("#busca-verbo").addEventListener("input", buscarVerbo);
+  $("#busca-verbo").addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    const primeiro = [...$("#verbos").children].find((li) => !li.hidden);
+    if (primeiro) primeiro.querySelector("input").click();
   });
 
   // --- tema

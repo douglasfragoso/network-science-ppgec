@@ -147,7 +147,7 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     assert aresta["verbos"] == [["entregar", 2], ["reformar", 1]]
     assert aresta["peso"] == 3 and aresta["posts"] == ["111", "222"]
     # um trecho por sentenca distinta (verbos da mesma sentenca juntos); sentenca vazia nao vira trecho
-    assert aresta["trechos"] == [["Entreguei a escola.", "111", ["entregar", "reformar"]]]
+    assert aresta["trechos"] == [["Entreguei a escola.", "111", ["entregar", "reformar"], ""]]
     longo = next(e for e in dados["edges"] if e["to"] == "hospital")["trechos"][0][0]
     assert len(longo) == ru.TRECHO_MAX and longo.endswith("…")
     persona = next(n for n in dados["nodes"] if n["id"] == "persona:raquellyra")
@@ -159,6 +159,37 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     # o vis-network vai embutido: abre sem internet
     assert "new vis.Network" in html and "vis.DataSet" in html and "/*__" not in html
     assert "cdnjs.cloudflare.com" not in html and "unpkg.com" not in html
+    # titulo da aba: a pasta da rodada, ou o texto pedido (escapado)
+    assert f"<title>Rede narrativa · {tmp_path.name}</title>" in html
+    ru.rede_interativa(G, MG, tend, grau, destino, titulo="SVO & LLM")
+    assert "<title>Rede narrativa · SVO &amp; LLM</title>" in destino.read_text(encoding="utf-8")
+
+
+def test_dados_rede_interativa_traz_cada_tripla_com_data_e_trechos_em_ordem_cronologica():
+    MG = nx.MultiDiGraph()
+    MG.add_edge("a", "b", verbo="ver", post_id="3", sentenca="sem data", data="")
+    MG.add_edge("a", "b", verbo="ver", post_id="2", sentenca="depois", data="2024-05-02 01:00:00", voz_passiva=True)
+    MG.add_edge("a", "b", verbo="nao-ter", post_id="1", sentenca="antes", data="2023-01-24 01:26:00", negacao=True)
+    MG.add_edge("a", "b", verbo="ter", post_id="1", sentenca=" ", data="2023-01-24 01:26:00")
+    G = nx.DiGraph()
+    G.add_edge("a", "b", peso=4)
+    aresta = ru.dados_rede_interativa(G, MG, {"a": 1.0, "b": 0.0}, {"a": 4, "b": 4})["edges"][0]
+
+    assert [(t[0], t[3]) for t in aresta["trechos"]] == [("antes", "2023-01-24"), ("depois", "2024-05-02"),
+                                                         ("sem data", "")]
+    # [verbo, post, data, indice em trechos (-1 sem sentenca), passiva, negacao]
+    assert aresta["triplas"] == [["ver", "3", "", 2, 0, 0], ["ver", "2", "2024-05-02", 1, 1, 0],
+                                 ["nao-ter", "1", "2023-01-24", 0, 0, 1], ["ter", "1", "2023-01-24", -1, 0, 0]]
+    assert len(aresta["triplas"]) == aresta["peso"]
+
+
+def test_montar_rede_leva_a_data_do_post_para_cada_tripla():
+    df = _triplas_de_mao()
+    MG, _, _ = ru.montar_rede(df, CFG_REDE, "post_id")
+    assert {d["data"] for *_, d in MG.edges(data=True)} == {""}
+    df["data"] = ["2023-01-24 01:26:00", None, float("nan"), "2024-01-01 00:00:00"]
+    MG, _, _ = ru.montar_rede(df, CFG_REDE, "post_id")
+    assert {d["post_id"]: d["data"] for *_, d in MG.edges(data=True)} == {"1": "2023-01-24 01:26:00", "2": "", "3": ""}
 
 
 def _triplas_de_mao():

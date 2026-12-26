@@ -131,10 +131,11 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
 
     MG = nx.MultiDiGraph()
     for r in df_rede.itertuples(index=False):
-        sentenca = getattr(r, "sentenca", "")
+        sentenca, data = getattr(r, "sentenca", ""), getattr(r, "data", "")
         MG.add_edge(getattr(r, suj), getattr(r, obj), verbo=r.verbo_negado, post_id=str(getattr(r, id_col)),
                     voz_passiva=str(r.voz_passiva) == "True", negacao=str(r.negacao) == "True",
-                    sentenca=sentenca if isinstance(sentenca, str) else "")
+                    sentenca=sentenca if isinstance(sentenca, str) else "",
+                    data="" if pd.isna(data) else str(data))
     G = nx.DiGraph()
     for u, v, d in MG.edges(data=True):
         if G.has_edge(u, v):
@@ -176,18 +177,23 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
                           rodada: str = "", seed: int = 42) -> dict:
     """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
     como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso, os posts
-    de origem e os trechos (`[sentença, post_id, verbos]`, uma entrada por sentença distinta, cortada
-    em `TRECHO_MAX`) tirados de `MG` (uma aresta por tripla)."""
+    de origem e os trechos (`[sentença, post_id, verbos, data]`, uma entrada por sentença distinta, cortada
+    em `TRECHO_MAX`, em ordem cronológica) tirados de `MG` (uma aresta por tripla). `triplas` traz cada uma
+    (`[verbo, post_id, data, índice em trechos ou -1, passiva, negação]`): é dela que a página recalcula a
+    rede ao filtrar por verbo ou período. Datas em `AAAA-MM-DD`, vazias quando faltam."""
     verbos, posts = defaultdict(lambda: defaultdict(int)), defaultdict(set)
-    trechos = defaultdict(dict)  # par -> {(post_id, sentenca): verbos}, na ordem em que aparecem
+    trechos = defaultdict(dict)  # par -> {(post_id, sentenca): (verbos, data)}
+    triplas = defaultdict(list)  # par -> [(verbo, post_id, data, sentenca, passiva, negacao)]
     passiva, negacao = defaultdict(int), defaultdict(int)
     saida, entrada = defaultdict(int), defaultdict(int)
     for u, v, d in MG.edges(data=True):
         verbos[(u, v)][d["verbo"]] += 1
         posts[(u, v)].add(str(d["post_id"]))
-        sentenca = (d.get("sentenca") or "").strip()
+        sentenca, data = (d.get("sentenca") or "").strip(), d.get("data") or ""
+        triplas[(u, v)].append((d["verbo"], str(d["post_id"]), data[:10], sentenca,
+                                int(bool(d.get("voz_passiva", False))), int(bool(d.get("negacao", False)))))
         if sentenca:
-            vs = trechos[(u, v)].setdefault((str(d["post_id"]), sentenca), [])
+            vs, _ = trechos[(u, v)].setdefault((str(d["post_id"]), sentenca), ([], data))
             if d["verbo"] not in vs:
                 vs.append(d["verbo"])
         passiva[(u, v)] += bool(d.get("voz_passiva", False))
@@ -199,10 +205,14 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
     arestas = []
     for i, (u, v, d) in enumerate(G.edges(data=True)):
         contagem = sorted(verbos[(u, v)].items(), key=lambda item: (-item[1], item[0]))
+        ordem = sorted(trechos[(u, v)].items(), key=lambda item: (not item[1][1], item[1][1]))  # sem data por último
+        indice = {chave: j for j, (chave, _) in enumerate(ordem)}
         arestas.append({"id": f"a{i}", "from": str(u), "to": str(v), "peso": int(d["peso"]),
                         "verbos": [[k, c] for k, c in contagem], "posts": sorted(posts[(u, v)]),
                         "passiva": passiva[(u, v)], "negacao": negacao[(u, v)],
-                        "trechos": [[_trecho(t), pid, sorted(vs)] for (pid, t), vs in trechos[(u, v)].items()]})
+                        "trechos": [[_trecho(t), pid, sorted(vs), data[:10]] for (pid, t), (vs, data) in ordem],
+                        "triplas": [[verbo, pid, data, indice.get((pid, t), -1), pas, neg]
+                                    for verbo, pid, data, t, pas, neg in triplas[(u, v)]]})
     meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
             "triplas": MG.number_of_edges(),
             "posts": len({str(d["post_id"]) for _, _, d in MG.edges(data=True)})}
@@ -210,13 +220,17 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
 
 
 def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
-                    seed: int = 42) -> dict:
-    """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca e, ao clicar num nó
-    ou numa aresta, as relações, os verbos, o peso, os posts e as sentenças de origem. `G` = DiGraph agregado (peso);
-    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca). Tamanho do nó pela raiz do grau
+                    seed: int = 42, titulo: str | None = None) -> dict:
+    """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca, filtro por
+    verbo e por período e, ao clicar num nó ou numa aresta, as relações, os verbos, o peso, os posts e as
+    sentenças de origem com a data. `G` = DiGraph agregado (peso);
+    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca, data). Tamanho do nó pela raiz do grau
     ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
     embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
-    rede, cai na fonte do sistema. Devolve os dados gravados na página."""
+    rede, cai na fonte do sistema. `titulo` é o texto da aba do navegador (padrão: a pasta da rodada).
+    Devolve os dados gravados na página."""
+    from html import escape
+
     import pyvis
 
     destino = Path(destino)
@@ -224,7 +238,7 @@ def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, fl
     vis_js = (Path(pyvis.__file__).parent / "lib" / "vis-9.1.2" / "vis-network.min.js").read_text(encoding="utf-8")
     dados_js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = (_TEMPLATE_REDE.read_text(encoding="utf-8")
-            .replace("__TITULO__", destino.parent.name)
+            .replace("__TITULO__", escape(titulo or destino.parent.name))
             .replace("/*__VIS__*/", vis_js.replace("</script", "<\\/script"))
             .replace("/*__DADOS__*/", dados_js))
     destino.write_text(html, encoding="utf-8")
