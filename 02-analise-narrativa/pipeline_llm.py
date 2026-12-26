@@ -208,7 +208,7 @@ def etapa_juiz(e):
                      if e["tem_gold"] else False)
     e["sem_correcao"] = todas[todas["juiz_aprova"]]
     e["todas"] = todas
-    todas.to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")   # salvo antes do corretor
+    rc.completar_metadados(todas, e["posts"]).to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")   # salvo antes do corretor
     return e
 
 
@@ -259,7 +259,7 @@ def etapa_final(e):
         rede_llm = rc.triplas_para_rede(e["final"], e["posts"], G.get("aliases_persona", {}),
                                         G.get("unificar_persona", True))
         rede_llm.to_csv(e["saida"] / "triplets_llm.csv", index=False, encoding="utf-8")
-    e["todas"].to_csv(e["saida"] / "triplas_finais.csv", index=False, encoding="utf-8")
+    rc.completar_metadados(e["todas"], e["posts"]).to_csv(e["saida"] / "triplas_finais.csv", index=False, encoding="utf-8")
     return e
 
 
@@ -341,7 +341,7 @@ def _corrigir(a, todas, sent, sem_correcao, juiz, prompts, nlp, contados, gold, 
     todas["contexto"] = [anterior.get((p, x), "") for p, x in zip(todas.post_id, todas.sentenca)]
     ja = set(map(tuple, sem_correcao[C].values))
     corretor = lc.chat_da_especificacao(a.corretor_modelo or a.extrator, paralelo=a.paralelo, think=a.think)
-    tent = rc.corrigir_reprovadas(corretor, juiz, todas[~todas["juiz_aprova"]], prompts["corretor"],
+    tent = rc.corrigir_reprovadas(corretor, juiz, todas[~todas["juiz_aprova"].astype(bool)], prompts["corretor"],
                                   prompts["juiz"], nlp, ja, no_longo=a.ajuste_no_longo,
                                   nos_contados=contados)
     if not len(tent):

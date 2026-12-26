@@ -131,3 +131,23 @@ def test_segunda_recaptura_desligada_nao_chama_o_llm(monkeypatch):
     monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: pytest.fail("nao deveria chamar"))
     e = pb.etapa_segunda_recaptura({**_estado(False, None), "nlp": None})
     assert len(e["todas"]) == 3 and e["fila2"].empty
+
+
+def test_csvs_do_juiz_e_finais_trazem_os_metadados_do_post_em_todas_as_origens(monkeypatch, tmp_path):
+    juiz = _Chat("PASS")
+    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: juiz)
+    meta = {"governador": "Raquel Lyra", "uf": "PE", "data": "2023-01-24 01:26:00", "ano_mes": "2023-01"}
+    todas = _todas().drop(columns=["origem", "juiz_aprova", "juiz_motivo"])
+    e = _estado(True, juiz)
+    e["a"].juiz = "falso"
+    e.update(rede=todas.iloc[[2]].assign(**meta), rec=todas.iloc[:2], saida=tmp_path, gold=None, G_CFG={},
+             posts=pd.DataFrame([{"post_id": "p1", **meta}]))
+    e = pb.etapa_juiz(e)
+    # o corretor e a 2a recaptura acrescentam linhas sem metadados depois do juiz
+    e["todas"] = pd.concat([e["todas"], todas.iloc[[0]].assign(origem="correcao", juiz_aprova=True)], ignore_index=True)
+    pb.etapa_final(e)
+    for nome, n in (("triplas_julgadas.csv", 3), ("triplas_finais.csv", 4)):
+        t = pd.read_csv(tmp_path / nome, dtype=str)
+        assert len(t) == n
+        for coluna, valor in meta.items():
+            assert t[coluna].tolist() == [valor] * n, (nome, coluna)

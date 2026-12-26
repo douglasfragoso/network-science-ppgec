@@ -277,6 +277,21 @@ def test_triplas_para_rede_tem_o_formato_do_notebook_01_e_a_persona():
     assert r.loc[1, "sujeito"] == "O governo" and bool(r.loc[1, "no_temporal_objeto"]) and not r.loc[1, "sujeito_oculto"]
     assert r["governador"].tolist() == ["Raquel Lyra"] * 2
 
+def test_completar_metadados_preenche_pelo_post_sem_apagar_o_que_ja_existe():
+    t = pd.DataFrame([{"post_id": "p1", "governador": "Raquel Lyra", "data": "2023-01-24 01:26:00"},
+                      {"post_id": "p2", "governador": None, "data": ""}])
+    posts = pd.DataFrame([{"post_id": "p1", "governador": "Raquel Lyra", "data": "2023-01-24 01:26:00", "uf": "PE"},
+                          {"post_id": "p2", "governador": "Raquel Lyra", "data": "2024-02-01 10:00:00", "uf": "PE"}])
+    antes = t.copy(deep=True)
+    r = rc.completar_metadados(t, posts)
+    assert r["data"].tolist() == ["2023-01-24 01:26:00", "2024-02-01 10:00:00"]
+    assert r["governador"].tolist() == ["Raquel Lyra"] * 2 and r["uf"].tolist() == ["PE"] * 2
+    assert t.equals(antes)
+    # gabarito: posts sem as colunas (ou sem o post) nao apagam os valores do extrator
+    assert rc.completar_metadados(t, posts[["post_id"]]).equals(t)
+    assert rc.completar_metadados(t, posts[posts.post_id == "p2"])["data"].iloc[0] == "2023-01-24 01:26:00"
+
+
 def _df(linhas):
     return pd.DataFrame([{"sujeito_no": s, "verbo": v, "objeto_no": o, "sentenca": f} for s, v, o, f in linhas])
 

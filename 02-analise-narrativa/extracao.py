@@ -577,6 +577,24 @@ _FLAGS_DA_ARVORE = ["voz_passiva", "objeto_via_fallback", "objeto_regido", "suje
                     "sujeito_oculto", "sujeito_herdado"]
 
 
+METADADOS_POST = ["governador", "uf", "data", "ano_mes"]
+
+
+def completar_metadados(triplas: pd.DataFrame, posts: pd.DataFrame) -> pd.DataFrame:
+    """Copia das triplas com os metadados do post (``METADADOS_POST``) onde estao vazios.
+
+    As triplas escritas pelo LLM (recaptura, correcao) nascem so com o ``post_id``. Coluna que ``posts`` nao
+    tem (gabarito) fica como esta, e valor ja preenchido nao muda.
+    """
+    t = triplas.copy()
+    meta = posts.drop_duplicates("post_id").set_index("post_id")
+    for c in METADADOS_POST:
+        if c in meta:
+            do_post = t["post_id"].map(meta[c])
+            t[c] = t[c].where(t[c].fillna("").astype(str) != "", do_post) if c in t else do_post
+    return t
+
+
 def triplas_para_rede(final: pd.DataFrame, posts: pd.DataFrame, aliases_persona: dict | None = None,
                       unificar_persona: bool = True) -> pd.DataFrame:
     """Triplas aprovadas pelo fluxo -> mesmo formato do ``triplets.csv`` do notebook 01, para a rede.
@@ -592,7 +610,7 @@ def triplas_para_rede(final: pd.DataFrame, posts: pd.DataFrame, aliases_persona:
     aliases_persona = aliases_persona or {}
     t = final.reset_index(drop=True).copy()
     meta = posts.drop_duplicates("post_id").set_index("post_id")
-    for c in ("governador", "uf", "data", "ano_mes"):
+    for c in METADADOS_POST:
         t[c] = t["post_id"].map(meta[c]) if c in meta else ""
     t["verbo_negado"] = t["verbo"].astype(str)
     t["verbo"] = t["verbo_negado"].str.removeprefix("nao-")
