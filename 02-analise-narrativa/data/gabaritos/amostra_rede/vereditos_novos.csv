@@ -1,0 +1,40 @@
+post_id,sujeito_no,verbo,objeto_no,veredito,motivo
+17865934899081078,[agente implícito],arretar,mulher,errada,adjetivo
+17865934899081078,eu,desejar,você,errada,destinatário
+17876313345011888,nós,unir,força,duvidosa,expressão ou ação da autora
+17903226924214110,você,ter,ideia,errada,locução
+17955657413648732,nós,desmatar,caatinga,errada,a frase fala em deixar de desmatar
+17969084831113473,companheiro,ajudar,pernambuco,duvidosa,sujeito oculto de 3ª pessoa
+17969084831113473,companheiro,defender,pernambuco,duvidosa,sujeito oculto de 3ª pessoa
+17969084831113473,nós,formar,outro,no_diferente,outra = turma
+17969084831113473,tentador,ajudar,pernambuco,errada,sujeito inexistente
+17969084831113473,tentador,defender,pernambuco,errada,sujeito inexistente
+17969084831113473,xavier,ajudar,pernambuco,duvidosa,sujeito oculto de 3ª pessoa
+17969084831113473,xavier,defender,pernambuco,duvidosa,sujeito oculto de 3ª pessoa
+17996251097202277,eu,dirigir,quem,duvidosa,reflexivo com complemento exigido
+18015096767442638,estado,apoiar,quem,errada,sujeito de outra oração
+18015096767442638,tonelada,apoiar,quem,no_diferente,toneladas de sementes = semente
+18018581012117792,[agente implícito],discriminar,mulher,errada,perdeu a negação
+18022118062494743,nós,fazer,aporte,errada,quem faz o aporte é o grupo
+18028590385703561,eu,beijar,coração,errada,beijo é substantivo
+18028590385703561,eu,mostrar,pouco,no_diferente,um pouquinho do gabinete = gabinete
+18046286054268512,nós,valorizar,aposentar,duvidosa,nó virou verbo: aposentar
+18057134905845596,[agente implícito],requalificar,estrada,correta,particípio de ação sem agente
+18063154966484766,nós,colocar,mudança,duvidosa,infinitivo genérico
+18063154966484766,nós,visitar,agreste,no_diferente,canto do Agreste
+18063154966484766,nós,visitar,sertão,no_diferente,canto do Sertão
+18068597749413161,presente,decorar,sala,duvidosa,referente não é o sujeito da frase anterior
+18078845968384786,eu,receber,jornalista,no_diferente,jornalista = @pedrobial
+18078845968384786,nós,conversar,trabalho,errada,assunto
+18078845968384786,nós,receber,jornalista,errada,o sujeito é eu
+18090140590701667,eu,dialogar,vida,errada,objeto de outro verbo
+18090140590701667,eu,ouvir,vida,errada,objeto de outro verbo
+18090140590701667,eu,trabalhar,vida,errada,objeto de outro verbo
+18099848767727795,ida,receber,premiação,errada,sujeito é eu
+18195214513319831,[agente implícito],garantir,conforto,errada,o agente é nós
+18252130537201113,[agente implícito],arretar,povo,errada,adjetivo
+18282481117172988,[agente implícito],admirar,mundo,errada,adjetivo
+18378906814056572,generação,contar,história,no_diferente,generação = geração
+18378906814056572,você,titular,patrimônio,errada,quem titula é a autora
+18478919059019476,nós,sensibilizar,exploração,errada,objeto é trade
+18478919059019476,projeto,incluir,fernando de noronha,errada,só exemplifica os municípios

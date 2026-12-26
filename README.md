@@ -73,6 +73,8 @@ A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla apr
 
 **Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, cópia do `rede_interativa.html` da rodada de referência).
 
+A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+
 198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
 
 A densidade (arestas ÷ arestas possíveis) é calculada no notebook 03, mas não é usada na comparação: numa rede esparsa ela cai com o número de nós (0,0060 no SVO e 0,0055 no SVO + LLM, que tem mais arestas) e não diz nada sobre a estrela. A forma aparece nos componentes: sem a persona, a rede se parte em 28 componentes nas duas versões, o maior com 31 nós (SVO) e 30 (SVO + LLM).
@@ -142,7 +144,16 @@ F1 pelo julgamento auditado (`versoes.csv`; IC 95% por bootstrap por post):
 
 As regras somam +28,8 pp e a extração LLM +35,8 pp (IC 95% 29,4–42,8, bootstrap pareado por post). O SVO é medido sem os erros do parser (170 triplas) e o SVO + LLM nas 234 triplas finais.
 
-O notebook 04 usa pareamento automático, mais estrito que o julgamento auditado: uma relação certa com o nó escrito de outra forma conta como erro.
+O cálculo está em `avaliacao_auditada.py`, e o notebook 04 mostra essa medida na seção 4. Para outra rodada:
+
+```bash
+cd 02-analise-narrativa
+python avaliacao_auditada.py nova=<pasta>/triplas_finais.csv --posts-da-medida --pendentes pendentes.csv
+```
+
+Tripla sem par no gabarito e sem veredito conta como erro e vai para `pendentes.csv`; depois de julgada, entra em `vereditos_novos.csv`. Os 39 vereditos que já estão lá vêm de rodadas com menos chamadas ou com outro modelo na recaptura e foram dados por **um só leitor (LLM)**, sem o segundo juiz nem o revisor de `vereditos.csv`.
+
+As seções 1 a 3 do notebook 04 usam pareamento automático, mais estrito: uma relação certa com o nó escrito de outra forma conta como erro.
 
 ### Por que relações se perdem
 
