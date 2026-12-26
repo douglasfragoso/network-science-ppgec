@@ -73,6 +73,7 @@ extracao_llm:
   modelo: gemma4:31b@think           # vale para todas as etapas; @think liga o raciocinio, sem sufixo vai desligado
   extrator: null                     # null = modo:modelo; ou uma especificacao so para recaptura e corretor
   juiz: null                         # null = modo:modelo
+  recaptura_local: null              # modelo do Ollama desta maquina so para a 1a recaptura (ollama:<modelo>); null = extrator
   think: null                        # o raciocinio vai no sufixo @ de cada modelo
   prompts: configs/prompts           # recaptura.md, juiz.md, corretor.md
   corretor: true

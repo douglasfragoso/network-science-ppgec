@@ -8,6 +8,7 @@ registro do usuario no Windows), nunca em arquivo.
 
 ``testar_modelo(spec)`` faz uma chamada curta, sem cache, para conferir se o modelo responde. ``uso()`` soma
 chamadas e tokens das chamadas reais (as respostas do cache nao contam); ``zerar_uso()`` recomeca a conta.
+``consultas()`` separa por etapa (``marcar_etapa``) o que foi a API, ao modelo local e ao cache.
 """
 from __future__ import annotations
 
@@ -21,6 +22,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 _USO = {"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0}
+_CONSULTAS = {}          # etapa -> contadores de ``consultas()``
+_ETAPA = {"atual": None}
 _TRAVA_USO = threading.Lock()
 
 
@@ -28,6 +31,30 @@ def zerar_uso() -> None:
     """Recomeça a conta de chamadas e tokens."""
     with _TRAVA_USO:
         _USO.update(chamadas=0, tokens_entrada=0, tokens_saida=0)
+        _CONSULTAS.clear()
+        _ETAPA["atual"] = None
+
+
+def marcar_etapa(nome: str) -> None:
+    """As consultas seguintes contam para a etapa ``nome``."""
+    with _TRAVA_USO:
+        _ETAPA["atual"] = nome
+        _CONSULTAS.setdefault(nome, {"api": 0, "local": 0, "cache": 0, "tokens_entrada": 0, "tokens_saida": 0})
+
+
+def consultas() -> dict:
+    """Por etapa: consultas à API, ao modelo local e respondidas pelo cache, e os tokens das que foram feitas."""
+    with _TRAVA_USO:
+        return {etapa: dict(c) for etapa, c in _CONSULTAS.items()}
+
+
+def _contar(destino: str, entrada=0, saida=0) -> None:
+    with _TRAVA_USO:
+        c = _CONSULTAS.get(_ETAPA["atual"])
+        if c is not None:
+            c[destino] += 1
+            c["tokens_entrada"] += int(entrada or 0)
+            c["tokens_saida"] += int(saida or 0)
 
 
 def uso() -> dict:
@@ -124,6 +151,7 @@ class ChatOllama:
     raciocinio (``True`` no Gemma 4; ``low``/``medium`` no gpt-oss); o pensamento vem a parte e e descartado.
     Sem ``think`` o raciocinio vai desligado (``False``): modelo que raciocina por padrao (qwen3) gastaria o
     limite de tokens pensando. Resposta vazia levanta ``RespostaVazia`` e nao entra no cache.
+    Com ``se_vazia``, a resposta vazia vale esse texto, entra no cache e soma em ``vazias``.
     Temperatura 0; ate 4 tentativas por chamada (rede e limite da nuvem); cota mensal esgotada para na hora.
     """
 
@@ -137,6 +165,7 @@ class ChatOllama:
             self.cabecalhos["Authorization"] = f"Bearer {_chave_de_ambiente('OLLAMA_API_KEY')}"
             _usar_certificados_do_sistema()
         self.cache = CacheRespostas()
+        self.se_vazia, self.vazias = None, 0
 
     @classmethod
     def da_especificacao(cls, spec: str, paralelo: int = 1, think=None) -> "ChatOllama":
@@ -149,20 +178,35 @@ class ChatOllama:
             return cls(modelo, paralelo=paralelo, think=think)
         raise ValueError(f"especificacao de modelo desconhecida: {spec}")
 
-    def chat(self, mensagens: list, max_novos: int = 300) -> str:
-        """Uma chamada a `/api/chat` (ou a resposta do cache). `max_novos` limita os tokens da resposta; com
-        raciocínio ligado, somam-se 4.096 para o pensamento, que é descartado. Se o pensamento esgota o limite
-        (resposta vazia, ``done_reason=length``), repete uma vez com 16.384 e grava sob a chave original."""
+    def _corpo(self, mensagens: list, max_novos: int) -> dict:
         msgs = [dict(m) for m in mensagens]
         if msgs and msgs[0]["role"] == "system":
             sistema = msgs.pop(0)["content"]
             msgs[0] = {"role": "user", "content": f"{sistema}\n\n{msgs[0]['content']}"}
         orcamento = max_novos + 4096 if self.think else max_novos
-        corpo = {"model": self.modelo, "messages": msgs, "stream": False, "think": self.think,
-                 "options": {"temperature": 0, "num_predict": orcamento}}
+        return {"model": self.modelo, "messages": msgs, "stream": False, "think": self.think,
+                "options": {"temperature": 0, "num_predict": orcamento}}
+
+    def no_cache(self, mensagens: list, max_novos: int = 300) -> bool:
+        """True se a resposta desta chamada ja esta no cache."""
+        return self.cache.chave(self._corpo(mensagens, max_novos)) in self.cache.respostas
+
+    def _entregar(self, resposta: str) -> str:
+        if resposta or self.se_vazia is None:
+            return resposta
+        with _TRAVA_USO:
+            self.vazias += 1
+        return self.se_vazia
+
+    def chat(self, mensagens: list, max_novos: int = 300) -> str:
+        """Uma chamada a `/api/chat` (ou a resposta do cache). `max_novos` limita os tokens da resposta; com
+        raciocínio ligado, somam-se 4.096 para o pensamento, que é descartado. Se o pensamento esgota o limite
+        (resposta vazia, ``done_reason=length``), repete uma vez com 16.384 e grava sob a chave original."""
+        corpo = self._corpo(mensagens, max_novos)
         chave = self.cache.chave(corpo)
         if chave in self.cache.respostas:
-            return self.cache.respostas[chave]
+            _contar("cache")
+            return self._entregar(self.cache.respostas[chave])
         req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(corpo).encode("utf-8"),
                                      headers=self.cabecalhos)
         ampliado = False
@@ -171,6 +215,8 @@ class ChatOllama:
                 with urllib.request.urlopen(req, timeout=900) as r:
                     dados = json.loads(r.read().decode("utf-8"))
                 _somar_uso(dados.get("prompt_eval_count"), dados.get("eval_count"))
+                _contar("api" if self.url == self.URL_NUVEM else "local",
+                        dados.get("prompt_eval_count"), dados.get("eval_count"))
                 resposta = dados["message"]["content"].strip()
                 if not resposta and self.think and not ampliado and dados.get("done_reason") == "length":
                     ampliado = True
@@ -178,12 +224,12 @@ class ChatOllama:
                     req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(maior).encode("utf-8"),
                                                  headers=self.cabecalhos)
                     continue
-                if not resposta:
+                if not resposta and self.se_vazia is None:
                     raise RespostaVazia(f"{self.modelo} devolveu resposta vazia (done_reason="
                                         f"{dados.get('done_reason')}); com 'length', o limite de tokens acabou "
                                         "no raciocinio: desligue o @think ou aumente o limite")
                 self.cache.gravar(chave, resposta)
-                return resposta
+                return self._entregar(resposta)
             except RespostaVazia:
                 raise
             except urllib.error.HTTPError as erro:
@@ -228,6 +274,7 @@ class ChatOpenAI:
                 "max_completion_tokens": orcamento}
         chave = self.cache.chave(base)
         if chave in self.cache.respostas:
+            _contar("cache")
             return self.cache.respostas[chave]
         for tentativa in range(5):
             corpo = {**base, "temperature": 0} if self.com_temperatura else base
@@ -239,6 +286,7 @@ class ChatOpenAI:
                 msg = dados["choices"][0]["message"]
                 u = dados.get("usage") or {}
                 _somar_uso(u.get("prompt_tokens"), u.get("completion_tokens"))
+                _contar("api", u.get("prompt_tokens"), u.get("completion_tokens"))
                 resposta = (msg.get("content") or "").strip()
                 self.cache.gravar(chave, resposta)
                 return resposta
@@ -277,6 +325,20 @@ def chat_da_especificacao(spec: str, paralelo: int = 1, think=None):
     if spec.startswith("openai:"):
         return ChatOpenAI(spec.split(":", 1)[1], paralelo=paralelo, esforco=think or "none")
     return ChatOllama.da_especificacao(spec, paralelo=paralelo, think=think)
+
+
+def conferir_modelo_local(spec: str, url: str = "http://localhost:11434") -> None:
+    """Levanta ``RuntimeError``, com o que fazer, se o Ollama nao responde ou nao tem o modelo ``ollama:<modelo>``."""
+    modelo = spec.split(":", 1)[1].split("@")[0]
+    saida = "Para fazer a recaptura na nuvem, use recaptura_local: null em configs/params.yaml."
+    try:
+        with urllib.request.urlopen(f"{url}/api/tags", timeout=10) as r:
+            nomes = {m.get("name") for m in json.loads(r.read().decode("utf-8")).get("models", [])}
+    except OSError as erro:
+        raise RuntimeError(f"O Ollama não respondeu em {url}. Abra o Ollama e rode de novo. {saida}") from erro
+    if modelo not in nomes and f"{modelo}:latest" not in nomes:
+        raise RuntimeError(f"O Ollama não tem o modelo {modelo}. Crie com `ollama create {modelo} -f Modelfile`, na pasta "
+                           f"do modelo exportado (README, \"Modelo local da recaptura\"). {saida}")
 
 
 def testar_modelo(spec: str) -> dict:

@@ -186,18 +186,25 @@ def _responder(chat, lista_msgs: list, max_novos: int) -> list:
     return mapear(lambda m: chat.chat(m, max_novos), lista_msgs)
 
 
-def recapturar_llm(chat, fila: pd.DataFrame, bloco: dict, nlp, modelo: str, max_novos: int = 200) -> pd.DataFrame:
+MAX_RECAPTURA = 200      # tokens da resposta da recaptura
+
+
+def mensagens_da_recaptura(bloco: dict, fila: pd.DataFrame) -> list:
+    """As mensagens da recaptura, uma lista por sentenca da fila."""
+    return [lc.mensagens_do_bloco(bloco, lc.preencher(bloco["entrada"], {
+        "contexto": s.texto_anterior or "(início do post)", "sentenca": s.texto,
+        "verbos": ", ".join(s.formas_alvo), "ja_extraidas": lc.texto_triplas(s.triplas_svo),
+        "reprovadas": getattr(s, "reprovadas", "NENHUMA") or "NENHUMA"})) for s in fila.itertuples(index=False)]
+
+
+def recapturar_llm(chat, fila: pd.DataFrame, bloco: dict, nlp, modelo: str, max_novos: int = MAX_RECAPTURA) -> pd.DataFrame:
     """Uma chamada por sentenca da fila, em sequencia; so verbos-alvo; nos pela regra do projeto."""
     import svo_utils as su
 
     linhas = []
     itens = list(fila.itertuples(index=False))
     inicio = perf_counter()
-    respostas = _responder(chat, [lc.mensagens_do_bloco(bloco, lc.preencher(bloco["entrada"], {
-        "contexto": s.texto_anterior or "(início do post)", "sentenca": s.texto,
-        "verbos": ", ".join(s.formas_alvo), "ja_extraidas": lc.texto_triplas(s.triplas_svo),
-        "reprovadas": getattr(s, "reprovadas", "NENHUMA") or "NENHUMA"})) for s in itens],
-        max_novos)
+    respostas = _responder(chat, mensagens_da_recaptura(bloco, fila), max_novos)
     ms = (perf_counter() - inicio) * 1000 / max(len(itens), 1)     # media por sentenca
     for s, resp in zip(itens, respostas):
         doc = su.analisar(s.texto, nlp)

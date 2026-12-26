@@ -336,3 +336,104 @@ def test_com_tudo_ligado_o_juiz_le_a_corrigida_e_as_duas_recapturas(monkeypatch,
     assert etapas(False) == ["recaptura", "juiz", "corretor"]
     # ligado: SVO e recapturada no juiz; duas corretoras, uma corrigida no juiz; 2a rodada; 2a recaptura
     assert etapas(True) == ["recaptura", "juiz", "juiz", "corretor", "corretor", "juiz", "corretor", "recaptura"]
+
+
+# ---------------------------------------------------------------- modelo local na 1a recaptura
+
+LOCAL = "ollama:svo-recaptura-qwen2b:v1"
+TEXTO = "Entregamos a escola."
+MENSAGEM_DO_TREINO = (
+    "Liste as relações novas dos verbos indicados na frase, uma por linha, no formato (sujeito; verbo; objeto). "
+    "Escreva o verbo no infinitivo e só o núcleo do sujeito e do objeto, em minúscula e no singular. "
+    "Use [agente implícito] na passiva sem agente. Não repita as relações já extraídas. "
+    "A frase anterior só ajuda a identificar o sujeito. Se nenhum verbo indicado tiver relação nova, "
+    "responda NENHUMA.\n\n"
+    "Frase anterior:\n(início do post)\nFrase:\nEntregamos a escola.\nVerbos indicados:\nentregamos\n"
+    "Relações já extraídas desta frase:\nNENHUMA")
+
+
+class _Rede:
+    """No lugar do ``urlopen``: responde pelo modelo pedido e guarda (url, corpo). ``modelos=None`` = Ollama desligado."""
+
+    def __init__(self, modelos=("svo-recaptura-qwen2b:v1",), **respostas):
+        self.modelos, self.respostas, self.pedidos = modelos, respostas, []
+
+    def __call__(self, req, timeout=None):
+        url = req if isinstance(req, str) else req.full_url
+        if url.startswith("http://localhost") and self.modelos is None:
+            raise pb.lc.urllib.error.URLError("recusada")
+        if url.endswith("/api/tags"):
+            dados = {"models": [{"name": m} for m in self.modelos]}
+        else:
+            corpo = pb.json.loads(req.data)
+            self.pedidos.append((url, corpo))
+            texto = self.respostas["local" if url.startswith("http://localhost") else "nuvem"]
+            dados = {"message": {"content": texto(corpo) if callable(texto) else texto}, "prompt_eval_count": 7,
+                     "eval_count": 2}
+        import io
+        return io.BytesIO(pb.json.dumps(dados).encode("utf-8"))
+
+
+def _rodar_com_rede(monkeypatch, tmp_path, nlp, rede, local=LOCAL, **opcoes):
+    monkeypatch.setattr(pb.lc.urllib.request, "urlopen", rede)
+    monkeypatch.setattr(pb.lc.time, "sleep", lambda s: None)
+    monkeypatch.setenv("OLLAMA_API_KEY", "falsa")
+    monkeypatch.setenv("OLLAMA_CACHE", str(tmp_path / "cache.jsonl"))
+    a, CFG = pb.ler_argumentos(["--saida", str(tmp_path), "--recaptura-local", local or ""])
+    CFG.update(opcoes)
+    params = pb.yaml.safe_load((pb.RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8"))
+    posts = pd.DataFrame([{"post_id": "p1", "message": TEXTO}])
+    return pb.rodar(a, CFG, params, rc.carregar_prompts(a.prompts), nlp, pd.DataFrame(columns=[*pb.C, "sentenca"]),
+                    posts, None)
+
+
+def test_recaptura_local_so_na_primeira_etapa(monkeypatch, tmp_path, nlp):
+    rede = _Rede(local="(nós; entregar; obra)", nuvem="FAIL: objeto errado")
+    r = _rodar_com_rede(monkeypatch, tmp_path, nlp, rede, juiz_na_recaptura=True)
+    (url, corpo), *outros = rede.pedidos
+    assert url == "http://localhost:11434/api/chat" and corpo["model"] == "svo-recaptura-qwen2b:v1"
+    assert corpo["messages"] == [{"role": "user", "content": MENSAGEM_DO_TREINO}]
+    assert corpo["think"] is False and corpo["options"] == {"temperature": 0, "num_predict": 200}
+    # juiz, corretor e 2a recaptura: Gemma, com os prompts de sempre
+    assert len(outros) == 3 and all(u.startswith("https://") and c["model"] == "gemma4:31b" for u, c in outros)
+    instrucao = rc.carregar_prompts(pb.RAIZ / "configs" / "prompts")["recaptura"]["instrucao"].strip()
+    assert outros[-1][1]["messages"][0]["content"].startswith(instrucao)
+    assert r["recaptura_local"] == LOCAL and r["respostas_vazias_local"] == 0
+    assert r["consultas"]["recaptura"] == {"api": 0, "local": 1, "cache": 0, "tokens_entrada": 7, "tokens_saida": 2}
+    assert {k: v["api"] for k, v in r["consultas"].items()} == {"recaptura": 0, "juiz": 1, "corretor": 1,
+                                                               "segunda_recaptura": 1}
+
+
+def test_sem_modelo_local_nada_muda(monkeypatch, tmp_path, nlp):
+    rede = _Rede(modelos=None, nuvem="NENHUMA")
+    r = _rodar_com_rede(monkeypatch, tmp_path, nlp, rede, local=None)
+    prompts = rc.carregar_prompts(pb.RAIZ / "configs" / "prompts")
+    assert set(prompts) == {"recaptura", "juiz", "corretor"} and r["prompts_versao"] == rc.versao_dos_prompts(prompts)
+    assert r["recaptura_local"] is None and all(c["model"] == "gemma4:31b" for _, c in rede.pedidos)
+
+
+@pytest.mark.parametrize("modelos,aviso", [(None, "não respondeu"), (("outro:v1",), "ollama create")])
+def test_sem_ollama_ou_sem_o_modelo_para_antes_do_gemma(monkeypatch, tmp_path, nlp, modelos, aviso):
+    rede = _Rede(modelos=modelos, local="NENHUMA", nuvem="NENHUMA")
+    with pytest.raises(RuntimeError, match=aviso) as erro:
+        _rodar_com_rede(monkeypatch, tmp_path, nlp, rede)
+    assert not rede.pedidos and "recaptura_local: null" in str(erro.value)
+
+
+def test_com_tudo_no_cache_roda_com_o_ollama_desligado(monkeypatch, tmp_path, nlp):
+    # a resposta vazia do modelo local vale NENHUMA e e contada, tambem quando vem do cache
+    ligada = _rodar_com_rede(monkeypatch, tmp_path, nlp, _Rede(local="", nuvem="NENHUMA"))
+    desligada = _Rede(modelos=None)
+    r = _rodar_com_rede(monkeypatch, tmp_path, nlp, desligada)
+    assert not desligada.pedidos and r["consultas"]["recaptura"]["cache"] == 1
+    assert ligada["respostas_vazias_local"] == r["respostas_vazias_local"] == 1
+
+
+def test_resposta_vazia_da_nuvem_continua_sendo_erro(monkeypatch, tmp_path, nlp):
+    with pytest.raises(pb.lc.RespostaVazia):
+        _rodar_com_rede(monkeypatch, tmp_path, nlp, _Rede(nuvem=""), local=None)
+
+
+def test_recaptura_local_so_aceita_o_ollama_local():
+    with pytest.raises(ValueError, match="recaptura_local"):
+        pb.ler_argumentos(["--saida", "x", "--recaptura-local", "nuvem:gemma4:31b"])

@@ -5,6 +5,9 @@ O juiz sempre le as triplas do extrator. Tres opcoes de ``extracao_llm`` dizem o
 ``juiz_na_recaptura`` (as da 1a recaptura), ``juiz_na_segunda_recaptura`` e ``conferir_corrigidas``. A tripla que
 entra sem juiz fica com ``juiz_resposta`` igual a ``sem juiz``.
 
+``extracao_llm.recaptura_local`` (``ollama:<modelo>``) faz so a 1a recaptura num modelo do Ollama desta maquina, com
+``configs/prompts/recaptura_local.md``; as outras etapas seguem no modelo delas.
+
 Dois usos:
 - ``--entrada <pasta do notebook 01>`` (``triplets.csv`` + ``posts.csv`` da amostra): sem gabarito; so gera as
   triplas finais (``triplets_llm.csv``, mesmo formato do ``triplets.csv``) para a rede (notebook 03).
@@ -44,6 +47,7 @@ import svo_utils as su  # noqa: E402
 
 C = rc.CHAVE
 SEM_JUIZ = rc.SEM_JUIZ
+PROMPT_LOCAL = RAIZ / "configs" / "prompts" / "recaptura_local.md"   # o prompt com que o modelo local foi treinado
 OPCOES_DO_JUIZ = ("juiz_na_recaptura", "juiz_na_segunda_recaptura", "conferir_corrigidas")
 
 
@@ -117,6 +121,8 @@ def ler_argumentos(argv=None):
                     help="nao usa <saida>/cache_ollama.jsonl (padrao: cache ligado, retoma sem repagar chamadas)")
     ap.add_argument("--juiz-na-recaptura", action=argparse.BooleanOptionalAction, default=None,
                     help="o juiz le (ou nao) as triplas da 1a recaptura; padrao: extracao_llm.juiz_na_recaptura")
+    ap.add_argument("--recaptura-local", default=CFG.get("recaptura_local"), metavar="SPEC",
+                    help="modelo local da 1a recaptura (ex.: ollama:svo-recaptura-qwen2b:v1); vazio = o do --extrator")
     a = ap.parse_args(argv)
     if not a.testar_modelo and not a.saida:
         ap.error("--saida e obrigatorio")
@@ -130,6 +136,9 @@ def ler_argumentos(argv=None):
     for opcao in OPCOES_DO_JUIZ:
         if not isinstance(CFG.setdefault(opcao, True), bool):
             raise ValueError(f"extracao_llm.{opcao} deve ser true ou false, nao {CFG[opcao]!r}")
+    a.recaptura_local = a.recaptura_local or None
+    if a.recaptura_local and not a.recaptura_local.startswith("ollama:"):
+        raise ValueError(f"extracao_llm.recaptura_local deve ser null ou ollama:<modelo>, nao {a.recaptura_local!r}")
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     return a, CFG
 
@@ -205,7 +214,8 @@ def etapa_fila(e):
 def etapa_recaptura(e):
     """Passo 2: a LLM recaptura as relacoes que faltam nas sentencas da fila (ou reusa a de uma rodada
     anterior, ``--reusar-recaptura``); depois os ajustes e as regras da rede."""
-    rec = _recapturar(e["a"], e["fila"], e["prompts"], e["nlp"], e["ids"])
+    lc.marcar_etapa("recaptura")
+    rec, e["vazias_local"] = _recapturar(e["a"], e["fila"], e["prompts"], e["nlp"], e["ids"])
     e["segundos_recaptura"] = round(perf_counter() - e["t0"], 1)
     e["rec"] = _filtrar_recaptura(e["a"], rec, e["rede"], e["nlp"], e["contados"])
     return e
@@ -218,6 +228,7 @@ def etapa_juiz(e):
     e["novas"] = e["rec"].assign(origem="recaptura")
     todas = pd.concat([ext, e["novas"]], ignore_index=True)
     e["juiz"] = lc.chat_da_especificacao(e["a"].juiz, paralelo=e["a"].paralelo, think=e["a"].think)
+    lc.marcar_etapa("juiz")
     todas = todas.join(_julgar(e, todas))
     todas["casa"] = (av.rotular_extraidas(e["gold"], todas[C], e["AV"]["equivalencias"]).values
                      if e["tem_gold"] else False)
@@ -232,6 +243,7 @@ def etapa_corretor(e):
     de nova leitura do juiz se ``extracao_llm.conferir_corrigidas``. So roda com ``--corretor`` (``extracao_llm.corretor``)."""
     e["correcao"] = {}
     if e["a"].corretor:
+        lc.marcar_etapa("corretor")
         e["todas"], e["correcao"] = _corrigir(e["a"], e["todas"], e["sent"], e["sem_correcao"], e["juiz"],
                                               e["prompts"], e["nlp"], e["contados"], e["gold"],
                                               e["AV"]["equivalencias"], e["saida"],
@@ -252,6 +264,7 @@ def etapa_segunda_recaptura(e):
                                                e.get("CFG", {}).get("verbos_fora_da_fila", ()))
     if e["fila2"].empty:
         return e
+    lc.marcar_etapa("segunda_recaptura")
     chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
     rec = rc.recapturar_llm(chat, e["fila2"], e["prompts"]["recaptura"], e["nlp"], a.extrator)
     rec = _filtrar_recaptura(a, rec, e["rede"], e["nlp"], e["contados"])
@@ -293,7 +306,9 @@ def etapa_resultado(e):
              "segunda_recaptura": a.segunda_recaptura, "fila_segunda_recaptura": len(e.get("fila2", [])),
              "recapturadas_2": len(e.get("rec2", [])),
              **{o: e["CFG"].get(o, True) for o in OPCOES_DO_JUIZ},
-             "triplas_sem_juiz": int((e["todas"]["juiz_resposta"] == SEM_JUIZ).sum()), "paralelo": a.paralelo, "uso_llm": lc.uso()}
+             "triplas_sem_juiz": int((e["todas"]["juiz_resposta"] == SEM_JUIZ).sum()), "paralelo": a.paralelo,
+             "recaptura_local": a.recaptura_local, "respostas_vazias_local": e.get("vazias_local", 0),
+             "uso_llm": lc.uso(), "consultas": lc.consultas()}
     if e["tem_gold"]:
         out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
                                     e["final"], e["todas"], e["correcao"], conjunto=a.conjunto,
@@ -330,15 +345,29 @@ def _rede_do_extrator(a, trip, nlp, flags_da_rede, contados):
 
 
 def _recapturar(a, fila, prompts, nlp, ids):
-    """Recaptura das sentencas da fila pela LLM, ou a de uma rodada anterior (``--reusar-recaptura``)."""
+    """Recaptura das sentencas da fila pela LLM (``recaptura_local`` ou a do ``--extrator``), ou a de uma rodada
+    anterior (``--reusar-recaptura``). Devolve as triplas e quantas respostas do modelo local vieram vazias."""
+    if not a.reusar_recaptura and getattr(a, "recaptura_local", None):
+        return _recapturar_local(a.recaptura_local, fila, nlp)
     if not a.reusar_recaptura:
         chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
-        return rc.recapturar_llm(chat, fila, prompts["recaptura"], nlp, a.extrator)
+        return rc.recapturar_llm(chat, fila, prompts["recaptura"], nlp, a.extrator), 0
     rec = pd.read_csv(a.reusar_recaptura, dtype=str, keep_default_na=False)
     rec = rec[rec.post_id.isin(ids)][[c for c in rec.columns if not c.startswith(("juiz_", "casa"))]]
     if "origem" in rec:                       # triplas_finais.csv traz tambem as do extrator
         rec = rec[rec["origem"] == "recaptura"]
-    return rec
+    return rec, 0
+
+
+def _recapturar_local(spec, fila, nlp):
+    """1a recaptura no modelo local, uma sentenca por vez. Se falta alguma resposta no cache, confere antes se o
+    Ollama e o modelo estao prontos: a rodada para aqui, sem passar a recaptura para outro modelo."""
+    chat = lc.chat_da_especificacao(spec, paralelo=1)
+    chat.se_vazia = "NENHUMA"
+    bloco = rc._ler_prompt_md(PROMPT_LOCAL.read_text(encoding="utf-8"))
+    if not all(chat.no_cache(m, rc.MAX_RECAPTURA) for m in rc.mensagens_da_recaptura(bloco, fila)):
+        lc.conferir_modelo_local(spec)
+    return rc.recapturar_llm(chat, fila, bloco, nlp, spec), chat.vazias
 
 
 def _filtrar_recaptura(a, rec, rede, nlp, contados):
