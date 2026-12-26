@@ -177,13 +177,13 @@ def test_corretor_pula_motivo_sem_conserto(monkeypatch, tmp_path):
     assert corrigir(["locução", "trocado"])[1] == {"puladas": 2} and not corretor.vistos
 
 
-def _estado_do_juiz(juiz, monkeypatch, tmp_path, nas_recapturas, n_svo=1):
+def _estado_do_juiz(juiz, monkeypatch, tmp_path, na_recaptura, n_svo=1):
     monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: juiz)
     triplas = _todas().drop(columns=["origem", "juiz_aprova", "juiz_motivo"])
     e = _estado(True, juiz)
     e["a"].juiz = "falso"
     e.update(rede=triplas.iloc[[2]].iloc[:n_svo], rec=triplas.iloc[:2], saida=tmp_path, gold=None,
-             posts=pd.DataFrame([{"post_id": "p1"}]), CFG={"juiz_nas_recapturas": nas_recapturas})
+             posts=pd.DataFrame([{"post_id": "p1"}]), CFG={"juiz_na_recaptura": na_recaptura})
     return pb.etapa_juiz(e)["todas"]
 
 
@@ -204,16 +204,135 @@ def test_juiz_sem_triplas_do_svo(monkeypatch, tmp_path):
     assert {"juiz_aprova", "juiz_motivo", "juiz_resposta"} <= set(t.columns)
 
 
-def test_juiz_nas_recapturas_ligado(monkeypatch, tmp_path):
-    juiz = _Chat("FAIL: motivo")
-    t = _estado_do_juiz(juiz, monkeypatch, tmp_path, True)
-    assert len(juiz.vistos) == 3 and not t["juiz_aprova"].any()
+def test_juiz_na_recaptura_ligado_mantem_a_mensagem_das_triplas_do_svo(monkeypatch, tmp_path):
+    ligado, desligado = _Chat("FAIL: motivo"), _Chat("FAIL: motivo")
+    t = _estado_do_juiz(ligado, monkeypatch, tmp_path, True)
+    _estado_do_juiz(desligado, monkeypatch, tmp_path, False)
+    assert len(ligado.vistos) == 3 and not t["juiz_aprova"].any()
+    assert desligado.vistos == ligado.vistos[:1]          # o cache de uma forma serve a outra
 
 
 def test_segunda_recaptura_sem_juiz(monkeypatch, nlp):
-    extrator, juiz = _Chat("(eu; participar; festa)"), _Chat("FAIL: motivo")
-    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: extrator)
-    e = pb.etapa_segunda_recaptura({**_estado(True, juiz), "nlp": nlp, "CFG": {"juiz_nas_recapturas": False}})
-    nova = e["todas"].iloc[-1]
-    assert not juiz.vistos and nova["origem"] == "recaptura2" and nova["objeto_no"] == "festa"
-    assert bool(nova["juiz_aprova"]) and nova["juiz_motivo"] == "" and nova["juiz_resposta"] == "sem juiz"
+    for na_segunda, chamadas in ((False, 0), (True, 1)):
+        extrator, juiz = _Chat("(eu; participar; festa)"), _Chat("PASS")
+        monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: extrator)
+        e = pb.etapa_segunda_recaptura({**_estado(True, juiz), "nlp": nlp,
+                                        "CFG": {"juiz_na_recaptura": True, "juiz_na_segunda_recaptura": na_segunda}})
+        nova = e["todas"].iloc[-1]
+        assert len(juiz.vistos) == chamadas and nova["origem"] == "recaptura2" and nova["objeto_no"] == "festa"
+        assert bool(nova["juiz_aprova"]) and nova["juiz_motivo"] == ""
+        assert nova["juiz_resposta"] == ("PASS" if na_segunda else "sem juiz")
+
+
+def test_linha_de_comando_vence_o_params(monkeypatch):
+    ler = pb.yaml.safe_load
+    for no_params in (True, False):
+        def com_opcao(texto, v=no_params):
+            p = ler(texto)
+            p["extracao_llm"]["juiz_na_recaptura"] = v
+            return p
+        monkeypatch.setattr(pb.yaml, "safe_load", com_opcao)
+        assert pb.ler_argumentos(["--saida", "x"])[1]["juiz_na_recaptura"] is no_params
+        assert pb.ler_argumentos(["--saida", "x", "--juiz-na-recaptura"])[1]["juiz_na_recaptura"] is True
+        assert pb.ler_argumentos(["--saida", "x", "--no-juiz-na-recaptura"])[1]["juiz_na_recaptura"] is False
+
+
+@pytest.mark.parametrize("opcao", ["juiz_na_recaptura", "juiz_na_segunda_recaptura", "conferir_corrigidas"])
+def test_opcao_do_juiz_que_nao_e_booleana_falha(monkeypatch, opcao):
+    ler = pb.yaml.safe_load
+
+    def errada(texto):
+        p = ler(texto)
+        p["extracao_llm"][opcao] = "nao"
+        return p
+    monkeypatch.setattr(pb.yaml, "safe_load", errada)
+    with pytest.raises(ValueError, match=opcao):
+        pb.ler_argumentos(["--saida", "x"])
+
+
+BLOCO_JUIZ = {"instrucao": "J", "entrada": "{sentenca} ({sujeito_no}; {verbo}; {objeto_no})", "exemplos": []}
+BLOCO_CORRETOR = {"instrucao": "C", "entrada": "{sentenca} {motivo}", "exemplos": []}
+
+
+def _corrigir(resposta, nlp, conferir, juiz, ja=()):
+    corretor = _Chat(resposta)
+    ruim = pd.DataFrame([{"post_id": "p1", "sujeito_no": "festa", "verbo": "participar", "objeto_no": "lindo",
+                          "sentenca": FRASE, "origem": "recaptura", "juiz_motivo": "lindo é predicativo"}])
+    r = rc.corrigir_reprovadas(corretor, juiz, ruim, BLOCO_CORRETOR, BLOCO_JUIZ, nlp, set(ja), conferir=conferir)
+    return corretor, r
+
+
+def test_corrigida_sem_conferencia_entra_numa_chamada_so(nlp):
+    juiz = _Chat("FAIL: nao")
+    corretor, r = _corrigir("(eu; participar; festa)", nlp, False, juiz)
+    assert len(corretor.vistos) == 1 and not juiz.vistos and len(r) == 1
+    assert r.loc[0, "acao"] == "corrigida" and bool(r.loc[0, "juiz_aprova"]) and r.loc[0, "juiz_resposta"] == "sem juiz"
+    corretor, r = _corrigir("(eu; participar; festa)", nlp, True, juiz)
+    assert len(corretor.vistos) == 2 and juiz.vistos and not r["juiz_aprova"].any()
+
+
+@pytest.mark.parametrize("resposta,ja,acao", [
+    ("(festa; participar; lindo)", (), "igual"),
+    ("(eu; participar; festa)", [("p1", "eu", "participar", "festa")], "duplicada"),
+    ("(nós; entregar; escola)", (), "verbo_diferente"),
+    ("DESCARTAR", (), "descartar")])
+def test_sem_conferencia_as_regras_automaticas_continuam(nlp, resposta, ja, acao):
+    _, r = _corrigir(resposta, nlp, False, None, ja)
+    assert r["acao"].tolist() == [acao] and not r["juiz_aprova"].any()
+
+
+class _LLM:
+    """Responde pela etapa, reconhecida pela instrucao do prompt; guarda a ordem das chamadas."""
+    paralelo = 1
+
+    def __init__(self, **respostas):
+        self.respostas, self.etapas = respostas, []
+
+    def chat(self, msgs, max_novos=0):
+        self.etapas.append(msgs[0]["content"])
+        return self.respostas[msgs[0]["content"]]
+
+
+def _rodar(monkeypatch, tmp_path, nlp, llm, texto, triplas=(), **opcoes):
+    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: llm)
+    monkeypatch.setenv("OLLAMA_CACHE", str(tmp_path / "cache.jsonl"))
+    a, CFG = pb.ler_argumentos(["--saida", str(tmp_path)])
+    CFG.update({"recaptura_local": None, **opcoes})
+    params = pb.yaml.safe_load((pb.RAIZ / "configs" / "params.yaml").read_text(encoding="utf-8"))
+    bloco = {"instrucao": "recaptura", "entrada": "{sentenca} {verbos} {ja_extraidas} {reprovadas}", "exemplos": []}
+    prompts = {"recaptura": bloco, "juiz": {**BLOCO_JUIZ, "instrucao": "juiz"},
+               "corretor": {**BLOCO_CORRETOR, "instrucao": "corretor"}}
+    posts = pd.DataFrame([{"post_id": "p1", "message": texto, "governador": "Raquel Lyra", "uf": "PE",
+                           "data": "2023-01-24", "ano_mes": "2023-01"}])
+    trip = pd.DataFrame(list(triplas), columns=[*pb.C, "sentenca"])
+    return pb.rodar(a, CFG, params, prompts, nlp, trip, posts, None)
+
+
+@pytest.mark.parametrize("texto,llm", [
+    ("Bom dia!", {}),                                                                 # nem fila
+    ("Entregamos a escola.", {"recaptura": "NENHUMA"}),                               # fila sem tripla
+    ("Entregamos a escola.", {"recaptura": "(nós; entregar; escola)", "juiz": "PASS"})])   # sem reprovada
+@pytest.mark.parametrize("ligado", [True, False])
+def test_rodada_sem_tripla_ou_sem_reprovada_termina(monkeypatch, tmp_path, nlp, texto, llm, ligado):
+    r = _rodar(monkeypatch, tmp_path, nlp, _LLM(**llm), texto, juiz_na_recaptura=ligado)
+    finais = pd.read_csv(tmp_path / "triplas_finais.csv")
+    rede = pd.read_csv(tmp_path / "triplets_llm.csv")
+    n = int("juiz" in llm)
+    assert r["finais"]["triplas"] == n == len(finais) == len(rede)
+    assert {*pb.C, "origem", "juiz_aprova"} <= set(finais.columns) and {"sujeito_no", "governador"} <= set(rede.columns)
+    assert r["juiz_na_recaptura"] is ligado and {"juiz_na_segunda_recaptura", "conferir_corrigidas"} <= set(r)
+
+
+def test_com_tudo_ligado_o_juiz_le_a_corrigida_e_as_duas_recapturas(monkeypatch, tmp_path, nlp):
+    svo = [("p1", "festa", "visitar", "obra", "Visitamos a obra e entregamos a escola.")]
+    texto = svo[0][-1]
+
+    def etapas(v):
+        llm = _LLM(recaptura="(nós; entregar; escola)", juiz="FAIL: sujeito trocado", corretor="(nós; visitar; obra)")
+        _rodar(monkeypatch, tmp_path, nlp, llm, texto, svo, juiz_na_recaptura=v, juiz_na_segunda_recaptura=v,
+               conferir_corrigidas=v)
+        return llm.etapas
+    # desligado: so a do SVO passa pelo juiz, e o corretor tem uma rodada
+    assert etapas(False) == ["recaptura", "juiz", "corretor"]
+    # ligado: SVO e recapturada no juiz; duas corretoras, uma corrigida no juiz; 2a rodada; 2a recaptura
+    assert etapas(True) == ["recaptura", "juiz", "juiz", "corretor", "corretor", "juiz", "corretor", "recaptura"]

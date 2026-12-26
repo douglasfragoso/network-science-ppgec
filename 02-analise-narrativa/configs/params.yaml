@@ -89,7 +89,10 @@ extracao_llm:
   # Menos chamadas: cada corte e uma opcao; com as listas vazias e o valor contrario nas outras, nada e cortado.
   fila_exige_nome: true              # sentenca sem substantivo, nome, pronome ou numeral nao vai a recaptura
   verbos_fora_da_fila: [ser, estar, ficar, parecer, permanecer, tornar, virar, ir, vir, acontecer, poder, dever]   # sentenca so com estes verbos-alvo nao vai a recaptura
-  juiz_nas_recapturas: false         # false = o juiz so le as triplas do SVO e as corrigidas; as recapturadas entram so com as regras
+  # O juiz sempre le as triplas do SVO. Cada opcao abaixo diz se ele le tambem as outras; false = entram so com as regras.
+  juiz_na_recaptura: true            # triplas da 1a recaptura
+  juiz_na_segunda_recaptura: false   # triplas da 2a recaptura
+  conferir_corrigidas: false         # triplas do corretor; true = ate 2 rodadas de corretor e juiz
   corretor_ignora_motivos:           # regex no motivo do juiz: tripla sem conserto nao vai ao corretor
     - 'locução'
     - 'bordão'

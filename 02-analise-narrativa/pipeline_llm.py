@@ -1,7 +1,9 @@
-"""Extracao LLM de ponta a ponta: spaCy -> recaptura por sentenca -> ajustes e regras da rede -> juiz
-nas triplas do extrator -> corretor nas reprovadas -> juiz nas corrigidas -> segunda recaptura dos verbos ainda
-sem tripla aprovada (com o motivo do juiz). ``extracao_llm.juiz_nas_recapturas`` liga o juiz tambem nas duas
-recapturas.
+"""Extracao LLM de ponta a ponta: spaCy -> recaptura por sentenca -> ajustes e regras da rede -> juiz ->
+corretor nas reprovadas -> segunda recaptura dos verbos ainda sem tripla aprovada (com o motivo do juiz).
+
+O juiz sempre le as triplas do extrator. Tres opcoes de ``extracao_llm`` dizem o que mais ele le:
+``juiz_na_recaptura`` (as da 1a recaptura), ``juiz_na_segunda_recaptura`` e ``conferir_corrigidas``. A tripla que
+entra sem juiz fica com ``juiz_resposta`` igual a ``sem juiz``.
 
 Dois usos:
 - ``--entrada <pasta do notebook 01>`` (``triplets.csv`` + ``posts.csv`` da amostra): sem gabarito; so gera as
@@ -41,7 +43,8 @@ import extracao as rc  # noqa: E402
 import svo_utils as su  # noqa: E402
 
 C = rc.CHAVE
-SEM_JUIZ = "sem juiz"   # ``juiz_resposta`` da tripla que entrou sem passar pelo juiz
+SEM_JUIZ = rc.SEM_JUIZ
+OPCOES_DO_JUIZ = ("juiz_na_recaptura", "juiz_na_segunda_recaptura", "conferir_corrigidas")
 
 
 def main():
@@ -112,6 +115,8 @@ def ler_argumentos(argv=None):
                     help="chamadas simultaneas por etapa (nuvem do Ollama: o limite do plano, ex. 3)")
     ap.add_argument("--sem-cache", action="store_true",
                     help="nao usa <saida>/cache_ollama.jsonl (padrao: cache ligado, retoma sem repagar chamadas)")
+    ap.add_argument("--juiz-na-recaptura", action=argparse.BooleanOptionalAction, default=None,
+                    help="o juiz le (ou nao) as triplas da 1a recaptura; padrao: extracao_llm.juiz_na_recaptura")
     a = ap.parse_args(argv)
     if not a.testar_modelo and not a.saida:
         ap.error("--saida e obrigatorio")
@@ -120,6 +125,11 @@ def ler_argumentos(argv=None):
     a.ajuste_no_longo = a.ajuste_no_longo or bool(CFG.get("ajuste_no_longo", False))
     a.corretor = a.corretor or bool(CFG.get("corretor", False))
     a.segunda_recaptura = a.segunda_recaptura or bool(CFG.get("segunda_recaptura", False))
+    if a.juiz_na_recaptura is not None:
+        CFG["juiz_na_recaptura"] = a.juiz_na_recaptura
+    for opcao in OPCOES_DO_JUIZ:
+        if not isinstance(CFG.setdefault(opcao, True), bool):
+            raise ValueError(f"extracao_llm.{opcao} deve ser true ou false, nao {CFG[opcao]!r}")
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     return a, CFG
 
@@ -202,8 +212,8 @@ def etapa_recaptura(e):
 
 
 def etapa_juiz(e):
-    """Passo 3: o juiz (LLM) aprova ou reprova as triplas do extrator; as recapturadas so passam por ele com
-    ``extracao_llm.juiz_nas_recapturas`` (ver ``_julgar``)."""
+    """Passo 3: o juiz (LLM) aprova ou reprova as triplas do extrator e, com ``extracao_llm.juiz_na_recaptura``,
+    as recapturadas (ver ``_julgar``)."""
     ext = e["rede"].assign(origem="extrator", sentenca_id="", motivo="")
     e["novas"] = e["rec"].assign(origem="recaptura")
     todas = pd.concat([ext, e["novas"]], ignore_index=True)
@@ -211,28 +221,29 @@ def etapa_juiz(e):
     todas = todas.join(_julgar(e, todas))
     todas["casa"] = (av.rotular_extraidas(e["gold"], todas[C], e["AV"]["equivalencias"]).values
                      if e["tem_gold"] else False)
-    e["sem_correcao"] = todas[todas["juiz_aprova"]]
+    e["sem_correcao"] = todas[todas["juiz_aprova"].astype(bool)]
     e["todas"] = todas
     rc.completar_metadados(todas, e["posts"]).to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")   # salvo antes do corretor
     return e
 
 
 def etapa_corretor(e):
-    """Passos 4-5: as reprovadas voltam ao LLM com o motivo; as corrigidas que o juiz aprova entram
-    com origem ``correcao``. So roda com ``--corretor`` (``extracao_llm.corretor``)."""
+    """Passos 4-5: as reprovadas voltam ao LLM com o motivo; as corrigidas entram com origem ``correcao``, depois
+    de nova leitura do juiz se ``extracao_llm.conferir_corrigidas``. So roda com ``--corretor`` (``extracao_llm.corretor``)."""
     e["correcao"] = {}
     if e["a"].corretor:
         e["todas"], e["correcao"] = _corrigir(e["a"], e["todas"], e["sent"], e["sem_correcao"], e["juiz"],
                                               e["prompts"], e["nlp"], e["contados"], e["gold"],
                                               e["AV"]["equivalencias"], e["saida"],
-                                              e["CFG"].get("corretor_ignora_motivos", ()))
+                                              e["CFG"].get("corretor_ignora_motivos", ()),
+                                              e["CFG"].get("conferir_corrigidas", True))
     return e
 
 
 def etapa_segunda_recaptura(e):
     """Passo 6: as sentencas com verbo-alvo ainda sem tripla aprovada voltam uma vez a recaptura, com as
-    reprovadas e o motivo do juiz; as novas passam pelos ajustes, pelas regras e, com ``juiz_nas_recapturas``,
-    pelo juiz, e entram com origem ``recaptura2``. So roda com ``--segunda-recaptura`` (``extracao_llm.segunda_recaptura``)."""
+    reprovadas e o motivo do juiz; as novas passam pelos ajustes, pelas regras e, com
+    ``juiz_na_segunda_recaptura``, pelo juiz, e entram com origem ``recaptura2``. So roda com ``--segunda-recaptura`` (``extracao_llm.segunda_recaptura``)."""
     a = e["a"]
     e["fila2"], e["rec2"] = pd.DataFrame(), pd.DataFrame()
     if not a.segunda_recaptura:
@@ -281,7 +292,7 @@ def etapa_resultado(e):
              "ajuste_no_longo": a.ajuste_no_longo, "nos_genericos_contados": e["contados"],
              "segunda_recaptura": a.segunda_recaptura, "fila_segunda_recaptura": len(e.get("fila2", [])),
              "recapturadas_2": len(e.get("rec2", [])),
-             "juiz_nas_recapturas": e["CFG"].get("juiz_nas_recapturas", True),
+             **{o: e["CFG"].get(o, True) for o in OPCOES_DO_JUIZ},
              "triplas_sem_juiz": int((e["todas"]["juiz_resposta"] == SEM_JUIZ).sum()), "paralelo": a.paralelo, "uso_llm": lc.uso()}
     if e["tem_gold"]:
         out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
@@ -345,20 +356,21 @@ def _filtrar_recaptura(a, rec, rede, nlp, contados):
 
 
 def _julgar(e, triplas):
-    """Veredito de cada tripla (colunas de ``rc.julgar_llm``). Com ``extracao_llm.juiz_nas_recapturas`` desligado, o
-    juiz so le as do extrator; as recapturadas entram aprovadas, com ``juiz_resposta`` igual a ``SEM_JUIZ``."""
-    if e.get("CFG", {}).get("juiz_nas_recapturas", True):
-        return rc.julgar_llm(e["juiz"], triplas, e["prompts"]["juiz"])
+    """Veredito de cada tripla (colunas de ``rc.julgar_llm``). A recapturada de uma etapa com o juiz desligado
+    (``juiz_na_recaptura``, ``juiz_na_segunda_recaptura``) entra aprovada, com ``juiz_resposta`` igual a ``SEM_JUIZ``."""
+    CFG = e.get("CFG", {})
+    sem_juiz = [origem for origem, opcao in (("recaptura", "juiz_na_recaptura"),
+                                             ("recaptura2", "juiz_na_segunda_recaptura")) if not CFG.get(opcao, True)]
     veredito = pd.DataFrame({"juiz_aprova": True, "juiz_motivo": "", "juiz_resposta": SEM_JUIZ}, index=triplas.index)
-    do_extrator = triplas[triplas["origem"] == "extrator"]
-    if len(do_extrator):
-        veredito.loc[do_extrator.index] = rc.julgar_llm(e["juiz"], do_extrator, e["prompts"]["juiz"])
+    a_julgar = triplas[~triplas["origem"].isin(sem_juiz)]
+    if len(a_julgar):
+        veredito.loc[a_julgar.index] = rc.julgar_llm(e["juiz"], a_julgar, e["prompts"]["juiz"])
     return veredito
 
 
 def _corrigir(a, todas, sent, sem_correcao, juiz, prompts, nlp, contados, gold, equivalencias, saida,
-              ignora_motivos=()):
-    """Corretor nas reprovadas pelo juiz; as corrigidas aprovadas entram em ``todas`` com origem ``correcao``.
+              ignora_motivos=(), conferir=True):
+    """Corretor nas reprovadas pelo juiz; as corrigidas aceitas (``conferir``: pelo juiz) entram em ``todas`` com origem ``correcao``.
     A reprovada com motivo de ``ignora_motivos`` (``rc.sem_conserto``) continua reprovada, sem chamada."""
     anterior = dict(zip(zip(sent.post_id, sent.texto), sent.texto_anterior))
     todas["contexto"] = [anterior.get((p, x), "") for p, x in zip(todas.post_id, todas.sentenca)]
@@ -369,7 +381,7 @@ def _corrigir(a, todas, sent, sem_correcao, juiz, prompts, nlp, contados, gold, 
     puladas = int(pula.sum())
     tent = rc.corrigir_reprovadas(corretor, juiz, reprovadas[~pula], prompts["corretor"],
                                   prompts["juiz"], nlp, ja, no_longo=a.ajuste_no_longo,
-                                  nos_contados=contados)
+                                  nos_contados=contados, conferir=conferir)
     if not len(tent):
         return todas, {"puladas": puladas} if puladas else {}
     tent["casa"] = False

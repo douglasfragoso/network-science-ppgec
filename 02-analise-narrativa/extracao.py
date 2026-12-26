@@ -10,8 +10,9 @@ Fluxo:
    relacoes que faltam. So entram triplas cujo verbo e um verbo-alvo da sentenca; os nos passam pela regra
    do projeto (``normalizar_no``).
 4. Ajustes (``ajustar_captura``) e regras da rede; juiz PASS/FAIL (``julgar_llm``) nas triplas do SVO
-   (nas recapturadas, so com ``extracao_llm.juiz_nas_recapturas``); corretor nas reprovadas que tem conserto
-   (``sem_conserto``, ``corrigir_reprovadas``), que voltam ao juiz. Orquestracao em ``pipeline_llm.py``.
+   e, conforme ``juiz_na_recaptura`` e ``juiz_na_segunda_recaptura``, nas recapturadas; corretor nas reprovadas que
+   tem conserto (``sem_conserto``, ``corrigir_reprovadas``), que so voltam ao juiz com ``conferir_corrigidas``.
+   Orquestracao em ``pipeline_llm.py``.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ import llm_cliente as lc
 
 CHAVE = ["post_id", "sujeito_no", "verbo", "objeto_no"]
 ETAPAS = ("recaptura", "juiz", "corretor")   # um .md por etapa em configs/prompts/
+SEM_JUIZ = "sem juiz"   # ``juiz_resposta`` da tripla que entrou sem passar pelo juiz
 
 
 def _ler_prompt_md(texto: str) -> dict:
@@ -231,7 +233,7 @@ def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame, verbos_fo
     chave = list(zip(todas["post_id"], todas["sentenca"].fillna("").astype(str).str.strip()))
     linhas = []
     for s in sent[sent["motivo"] != ""].itertuples(index=False):
-        nela = [k == (s.post_id, str(s.texto).strip()) for k in chave]
+        nela = pd.Series([k == (s.post_id, str(s.texto).strip()) for k in chave], index=todas.index, dtype=bool)
         da = todas[nela]
         ok, ruim = da[aprova[nela]], da[~aprova[nela]]
         cobertos = {_sem_neg(v) for v in ok["verbo"]}
@@ -276,8 +278,11 @@ def sem_conserto(motivos: pd.Series, padroes: list) -> pd.Series:
 
 def corrigir_reprovadas(corretor, juiz, reprovadas: pd.DataFrame, bloco_corretor: dict, bloco_juiz: dict, nlp,
                         ja: set, rodadas: int = 2, no_longo: bool = False, nos_contados=(),
-                        max_novos: int = 80) -> pd.DataFrame:
+                        max_novos: int = 80, conferir: bool = True) -> pd.DataFrame:
     """A tripla que o juiz reprovou volta a LLM com o motivo; a corrigida passa de novo pelo juiz.
+
+    Com ``conferir=False`` (``extracao_llm.conferir_corrigidas``) ha uma rodada so, e a corrigida que passa nas
+    regras entra direto, com ``juiz_resposta`` igual a ``SEM_JUIZ``.
 
     Uma chamada do corretor por tripla e rodada (``corretor.md``: frase anterior, frase, tripla e motivo
     -> ``(sujeito; verbo; objeto)`` do MESMO verbo ou ``DESCARTAR``). A corrigida recebe a mesma
@@ -303,7 +308,10 @@ def corrigir_reprovadas(corretor, juiz, reprovadas: pd.DataFrame, bloco_corretor
             base.update(sujeito_no=n["sujeito_no"], verbo=n["verbo"], objeto_no=n["objeto_no"])
             chave = (t["post_id"], n["sujeito_no"], n["verbo"], n["objeto_no"])
             base["acao"] = _acao_da_correcao(t, n, nas_regras, chave in ja or chave in nesta)
-            if base["acao"] == "corrigida":
+            if base["acao"] == "corrigida" and not conferir:
+                ja.add(chave)
+                base.update(juiz_aprova=True, juiz_resposta=SEM_JUIZ)
+            elif base["acao"] == "corrigida":
                 nesta.add(chave)
                 a_julgar.append((base, t, chave))   # o juiz completa juiz_aprova/juiz_motivo da mesma linha
             linhas.append(base)
@@ -327,7 +335,7 @@ def _tentativa(rodada: int, t: dict, resp: str) -> dict:
             "sujeito_antes": t["sujeito_no"], "verbo_antes": t["verbo"], "objeto_antes": t["objeto_no"],
             "motivo_antes": t["motivo"], "resposta_corretor": resp,
             "sujeito_no": "", "verbo": "", "objeto_no": "", "acao": "descartar",
-            "juiz_aprova": False, "juiz_motivo": ""}
+            "juiz_aprova": False, "juiz_motivo": "", "juiz_resposta": ""}
 
 
 def _normalizar_corrigida(gerada: tuple, sentenca: str, nlp, no_longo: bool, nos_contados) -> tuple:
