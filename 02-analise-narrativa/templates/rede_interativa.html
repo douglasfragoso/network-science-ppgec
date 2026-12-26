@@ -83,6 +83,7 @@ main { display: grid; grid-template-columns: minmax(0,1fr) 400px; min-height: 0;
 .barra button { transition: color .15s ease-out; }
 .barra button:hover:not(:disabled) { color: var(--accent); }
 .barra button:disabled { color: var(--control); cursor: default; }
+.barra select { font: inherit; color: var(--ink); background: var(--ground); border: 0; padding: 0; margin-left: 4px; }
 .barra output { min-width: 5.2ch; text-align: right; color: var(--ink); }
 .legenda-chapa {
   position: absolute; left: 32px; bottom: 18px; right: 32px; z-index: 2; pointer-events: none;
@@ -244,6 +245,7 @@ div.vis-tooltip {
       <button type="button" id="mais" aria-label="Aproximar">+</button>
       <button type="button" id="menos" aria-label="Afastar">−</button>
       <button type="button" id="enquadrar" disabled>Enquadrar seleção</button>
+      <label id="rotulo-mostrar" for="mostrar" hidden>Mostrar <select id="mostrar"></select></label>
       <button type="button" id="original">Rede inteira</button>
     </div>
     <p class="legenda-chapa">Arraste para mover · roda do mouse para zoom · clique num nó ou numa aresta · Esc limpa a seleção</p>
@@ -336,14 +338,28 @@ const DADOS = /*__DADOS__*/;
     return montar(nodes, edges, { nos: nodes.length, pares: edges.length, triplas: total, posts: posts.size });
   };
   let R = COMPLETO;
+  // Rede grande: as posições vêm prontas e a tela mostra só os nós de maior grau do recorte. V é o que está desenhado;
+  // na rede pequena, V é o próprio R. Painel, lista, busca e filtros leem sempre de R.
+  const GRANDE = DADOS.meta.nos_iniciais != null;
+  let mostrar = GRANDE ? DADOS.meta.nos_iniciais : Infinity;
+  const extras = new Set(); // nós escolhidos fora do recorte da tela: ficam até a seleção ser limpa
+  const vista = () => {
+    if (!GRANDE || (mostrar >= R.nodes.length)) return R;
+    const ids = new Set(R.nosPorGrau.slice(0, mostrar).map((n) => n.id));
+    for (const id of extras) if (R.nosPorId.has(id)) ids.add(id);
+    const edges = R.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
+    return montar(R.nodes.filter((n) => ids.has(n.id)), edges, { nos: ids.size, pares: edges.length,
+      triplas: edges.reduce((s, e) => s + e.peso, 0), posts: new Set(edges.flatMap((e) => e.posts)).size });
+  };
+  let V = vista();
   const rotulo = (id) => id.startsWith("persona:") ? "persona · " + id.slice(8) : id;
   const verbosTexto = (e) => e.verbos.map(([v]) => v).join(" - ");
 
   // --- cabeçalho
   $("#rodada").textContent = DADOS.meta.rodada;
   const desenharNumeros = () => $("#numeros").replaceChildren(...[["nós", "nos"], ["pares", "pares"], ["triplas", "triplas"], ["posts", "posts"]].map(([k, c]) => {
-    const d = el("div"), dd = el("dd", null, fmt(R.numeros[c]));
-    if (temFiltro()) dd.append(el("small", null, " de " + fmt(DADOS.meta[c])));
+    const d = el("div"), dd = el("dd", null, fmt(V.numeros[c]));
+    if (V !== COMPLETO) dd.append(el("small", null, " de " + fmt(DADOS.meta[c])));
     d.append(el("dt", null, k), dd); return d;
   }));
   desenharNumeros();
@@ -378,26 +394,28 @@ const DADOS = /*__DADOS__*/;
 
   lerTokens();
   // tamanho e espessura na escala do que está na tela: num recorte pequeno, nós e arestas continuam visíveis
-  const fracao = (g) => { const a = Math.sqrt(R.grauMin), b = Math.sqrt(R.grauMax); return b > a ? (Math.sqrt(g) - a) / (b - a) : 0.5; };
+  const fracao = (g) => { const a = Math.sqrt(V.grauMin), b = Math.sqrt(V.grauMax); return b > a ? (Math.sqrt(g) - a) / (b - a) : 0.5; };
   const visNo = (n) => ({ id: n.id, size: 5 + 21 * fracao(n.grau),
     title: `${rotulo(n.id)}\ngrau ponderado ${fmt(n.grau)} · tendência agente ${fmt(n.tend, 2)}`,
     ...estiloNo(n, "normal") });
-  const nos = new vis.DataSet(DADOS.nodes.map(visNo));
+  // o que está fora da tela guarda a posição aqui e volta nela
+  const posicoes = new Map(GRANDE ? DADOS.nodes.map((n) => [n.id, { x: n.x, y: n.y }]) : []);
+  const nos = new vis.DataSet(V.nodes.map((n) => ({ ...visNo(n), ...posicoes.get(n.id) })));
   // mola mais longa em volta dos hubs: as folhas de um nó com muitos vizinhos ganham espaço para o rótulo
   const vizinhos = new Map();
   for (const e of DADOS.edges) for (const id of [e.from, e.to]) vizinhos.set(id, (vizinhos.get(id) || 0) + 1);
   const visAresta = (e) => ({
-    id: e.id, from: e.from, to: e.to, width: 0.8 + 3.2 * e.peso / R.pesoMax,
+    id: e.id, from: e.from, to: e.to, width: 0.8 + 3.2 * e.peso / V.pesoMax,
     length: 110 + 42 * Math.sqrt(Math.max(vizinhos.get(e.from), vizinhos.get(e.to))),
     title: `${rotulo(e.from)} → ${rotulo(e.to)}\n${verbosTexto(e)}\n${e.peso} tripla${e.peso > 1 ? "s" : ""}`,
     ...estiloAresta(e, "normal") });
-  const arestas = new vis.DataSet(DADOS.edges.map(visAresta));
+  const arestas = new vis.DataSet(V.edges.map(visAresta));
 
   const rede = new vis.Network($("#rede"), { nodes: nos, edges: arestas }, {
     layout: { randomSeed: DADOS.meta.seed, improvedLayout: false },
     nodes: { shape: "dot" },
     edges: { arrows: { to: { enabled: true, scaleFactor: 0.4 } }, smooth: { type: "continuous" }, selectionWidth: 1, hoverWidth: 0.5 },
-    physics: { barnesHut: { gravitationalConstant: -9000, centralGravity: 0.4, springLength: 240, springConstant: 0.03, avoidOverlap: 0.4 },
+    physics: GRANDE ? false : { barnesHut: { gravitationalConstant: -9000, centralGravity: 0.4, springLength: 240, springConstant: 0.03, avoidOverlap: 0.4 },
                stabilization: { iterations: 400, updateInterval: 25 } },
     interaction: { hover: true, tooltipDelay: 120, hideEdgesOnDrag: false, keyboard: false, multiselect: false },
   });
@@ -471,11 +489,11 @@ const DADOS = /*__DADOS__*/;
       const principais = sel.tipo === "no" ? [R.nosPorId.get(sel.id)]
         : [R.arestasPorId.get(sel.id).from, R.arestasPorId.get(sel.id).to].map((id) => R.nosPorId.get(id));
       principais.forEach(desenharNo);
-      R.arestasPorPeso.filter((e) => modoAresta.get(e.id) === "foco").forEach(desenharVerbo);
-      R.nosPorGrau.filter((n) => !principais.includes(n)).forEach(desenharNo);
+      V.arestasPorPeso.filter((e) => modoAresta.get(e.id) === "foco").forEach(desenharVerbo);
+      V.nosPorGrau.filter((n) => !principais.includes(n)).forEach(desenharNo);
     } else {
-      R.nosPorGrau.forEach(desenharNo);
-      R.arestasPorPeso.forEach(desenharVerbo);
+      V.nosPorGrau.forEach(desenharNo);
+      V.arestasPorPeso.forEach(desenharVerbo);
     }
     ctx.restore();
     rotulosNaTela = ocupado;
@@ -487,8 +505,9 @@ const DADOS = /*__DADOS__*/;
   const medirBase = () => {
     const { clientWidth: w, clientHeight: h } = $("#rede canvas");
     if (!w || !h) return;
-    if (R === COMPLETO) { // no recorte faltam nós: vale a última medida da rede inteira
-      const cx = R.nodes.map((n) => rede.getBoundingBox(n.id));
+    // no recorte faltam nós: vale a última medida da rede inteira. Na rede grande, a medida é a do que está na tela
+    if (R === COMPLETO || (GRANDE && V.nodes.length)) {
+      const cx = V.nodes.map((n) => rede.getBoundingBox(n.id));
       largura = Math.max(...cx.map((c) => c.right)) - Math.min(...cx.map((c) => c.left));
       altura = Math.max(...cx.map((c) => c.bottom)) - Math.min(...cx.map((c) => c.top));
     }
@@ -497,7 +516,7 @@ const DADOS = /*__DADOS__*/;
   const zoomTxt = () => { $("#zoom").textContent = fmt(rede.getScale() / escalaBase, 1) + "×"; };
   const anim = (ms = 520) => calmo ? false : { duration: ms, easingFunction: "easeOutCubic" };
   rede.on("stabilizationProgress", (p) => { $("#carregando").textContent = `Posicionando os nós… ${Math.round(100 * p.iterations / p.total)}%`; });
-  rede.once("stabilizationIterationsDone", () => {
+  const abrir = () => {
     rede.setOptions({ physics: false });
     rede.fit({ animation: false });
     medirBase();
@@ -511,7 +530,8 @@ const DADOS = /*__DADOS__*/;
     $("#filtros").disabled = false;
     lerHash();
     window.addEventListener("hashchange", lerHash);
-  });
+  };
+  if (!GRANDE) rede.once("stabilizationIterationsDone", abrir); // na rede grande, abre no fim do script
   // entre metade e 12 vezes a rede inteira: além disso a rede some da tela
   const limitarEscala = (s) => Math.min(Math.max(s, escalaBase * 0.5), escalaBase * 12);
   rede.on("zoom", () => {
@@ -543,7 +563,7 @@ const DADOS = /*__DADOS__*/;
     enquadrarNos(sel.tipo === "no" ? [sel.id, ...rede.getConnectedNodes(sel.id)] : rede.getConnectedNodes(sel.id));
   };
   const enquadrarTudo = () => {
-    if (R !== COMPLETO) return enquadrarNos(R.nodes.map((n) => n.id), 90, 60);
+    if (V !== COMPLETO) return enquadrarNos(V.nodes.map((n) => n.id), 90, 60);
     rede.fit({ animation: anim() });
     if (calmo) zoomTxt();
   };
@@ -566,8 +586,8 @@ const DADOS = /*__DADOS__*/;
       const e = R.arestasPorId.get(sel.id);
       focoNos = new Set([e.from, e.to]); focoArestas = new Set([e.id]);
     }
-    nos.update(R.nodes.map((n) => estiloNo(n, !focoNos ? "normal" : (sel.tipo === "no" && n.id === sel.id) ? "foco" : focoNos.has(n.id) ? "normal" : "apagado")));
-    arestas.update(R.edges.map((e) => estiloAresta(e, !focoArestas ? "normal" : focoArestas.has(e.id) ? "foco" : "apagado")));
+    nos.update(V.nodes.map((n) => estiloNo(n, !focoNos ? "normal" : (sel.tipo === "no" && n.id === sel.id) ? "foco" : focoNos.has(n.id) ? "normal" : "apagado")));
+    arestas.update(V.edges.map((e) => estiloAresta(e, !focoArestas ? "normal" : focoArestas.has(e.id) ? "foco" : "apagado")));
   };
   const refletirSelecao = () => {
     if (!sel) rede.unselectAll();
@@ -588,6 +608,7 @@ const DADOS = /*__DADOS__*/;
   };
   const selecionar = (novo, { mover = false, hash = true } = {}) => {
     sel = novo;
+    if (GRANDE) incluirSelecao();
     aplicarEstilo();
     refletirSelecao();
     if (sel && mover) enquadrar();
@@ -603,19 +624,44 @@ const DADOS = /*__DADOS__*/;
     if (sel) h.push([sel.tipo, sel.id]);
     for (const v of filtro.verbos) h.push(["verbo", v]);
     if (temPeriodo()) h.push(["de", filtro.de], ["ate", filtro.ate]);
+    if (GRANDE && mostrar !== DADOS.meta.nos_iniciais) h.push(["mostrar", $("#mostrar").value]);
     history.replaceState(null, "", h.length ? "#" + h.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&") : location.pathname + location.search);
   };
 
   // --- aplicar os filtros: o que está fora sai da rede e volta na mesma posição
-  const posicoes = new Map();
+  const redesenharVista = () => {
+    V = vista();
+    for (const [id, q] of Object.entries(rede.getPositions())) posicoes.set(id, q);
+    arestas.remove(arestas.getIds().filter((id) => !V.arestasPorId.has(id)));
+    nos.remove(nos.getIds().filter((id) => !V.nosPorId.has(id)));
+    nos.update(V.nodes.map((n) => nos.get(n.id) ? visNo(n) : { ...visNo(n), ...posicoes.get(n.id) }));
+    arestas.update(V.edges.map(visAresta));
+  };
+  // rede grande: o nó escolhido (ou as pontas da aresta) entra na tela com as ligações dele aos nós visíveis
+  const incluirSelecao = () => {
+    if (!sel && !extras.size) return;
+    if (!sel) extras.clear();
+    else {
+      const e = sel.tipo === "aresta" && R.arestasPorId.get(sel.id);
+      const fora = (e ? [e.from, e.to] : [sel.id]).filter((id) => !V.nosPorId.has(id));
+      if (!fora.length) return;
+      fora.forEach((id) => extras.add(id));
+    }
+    const antes = trocando;
+    trocando = true;
+    redesenharVista();
+    desenharNumeros();
+    trocando = antes;
+  };
   const aplicarFiltros = ({ hash = true } = {}) => {
     trocando = true;
     R = recorte();
-    for (const [id, q] of Object.entries(rede.getPositions())) posicoes.set(id, q);
-    arestas.remove(arestas.getIds().filter((id) => !R.arestasPorId.has(id)));
-    nos.remove(nos.getIds().filter((id) => !R.nosPorId.has(id)));
-    nos.update(R.nodes.map((n) => nos.get(n.id) ? visNo(n) : { ...visNo(n), ...posicoes.get(n.id) }));
-    arestas.update(R.edges.map(visAresta));
+    extras.clear();
+    if (GRANDE && sel) { // a seleção que continua no recorte continua na tela
+      const e = sel.tipo === "aresta" && R.arestasPorId.get(sel.id);
+      for (const id of sel.tipo === "no" ? [sel.id] : e ? [e.from, e.to] : []) extras.add(id);
+    }
+    redesenharVista();
     $("#recorte-vazio").hidden = R.nodes.length > 0;
     $("#limpar").disabled = !temFiltro();
     desenharNumeros();
@@ -627,7 +673,8 @@ const DADOS = /*__DADOS__*/;
     rede.redraw();
     // enquadra o recorte; com um nó ou aresta em seleção, a vista só muda se não sobrou nenhum nó nela
     const { clientWidth: w, clientHeight: h } = $("#rede canvas");
-    const aVista = R.nodes.some((n) => { const q = rede.canvasToDOM(posicoes.get(n.id)); return q.x > 0 && q.y > 0 && q.x < w && q.y < h; });
+    if (GRANDE) medirBase();
+    const aVista = V.nodes.some((n) => { const q = rede.canvasToDOM(posicoes.get(n.id)); return q.x > 0 && q.y > 0 && q.x < w && q.y < h; });
     if (R.nodes.length && (!sel || !aVista)) enquadrarTudo();
     if (hash) gravarHash();
   };
@@ -653,7 +700,13 @@ const DADOS = /*__DADOS__*/;
     filtro.verbos = new Set(h.getAll("verbo").filter((v) => contagemTotal.has(v)));
     filtro.de = mes("de", MES0); filtro.ate = mes("ate", MES1);
     if (filtro.de > filtro.ate) filtro.ate = filtro.de;
-    if (tinha || temFiltro()) { montarFiltros(); aplicarFiltros({ hash: false }); }
+    const antes = mostrar;
+    if (GRANDE) {
+      $("#mostrar").value = h.get("mostrar");
+      if ($("#mostrar").selectedIndex < 0) $("#mostrar").selectedIndex = 0;
+      mostrar = quantos();
+    }
+    if (tinha || temFiltro() || mostrar !== antes) { montarFiltros(); aplicarFiltros({ hash: false }); }
     if (R.nosPorId.has(no)) selecionar({ tipo: "no", id: no }, { mover: true, hash: false });
     else if (R.arestasPorId.has(aresta)) selecionar({ tipo: "aresta", id: aresta }, { mover: true, hash: false });
     else if (sel) selecionar(null, { hash: false });
@@ -818,7 +871,17 @@ const DADOS = /*__DADOS__*/;
     if (document.startViewTransition && !calmo) document.startViewTransition(trocar); else trocar();
   };
 
+  // --- quantos nós a tela mostra (só na rede grande)
+  const quantos = () => $("#mostrar").value === "todos" ? Infinity : Number($("#mostrar").value);
   desenharDetalhe();
+  if (GRANDE) {
+    const n0 = DADOS.meta.nos_iniciais, total = DADOS.meta.nos;
+    const opcoes = [n0, ...[300, 600].filter((n) => n > n0 && n < total)].map((n) => new Option(`${fmt(n)} nós principais`, n));
+    $("#mostrar").append(...opcoes, new Option(`todos os ${fmt(total)}`, "todos"));
+    $("#rotulo-mostrar").hidden = false;
+    $("#mostrar").onchange = () => { mostrar = quantos(); aplicarFiltros(); };
+    abrir();
+  }
 })();
 </script>
 </body>

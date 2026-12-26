@@ -183,6 +183,49 @@ def test_dados_rede_interativa_traz_cada_tripla_com_data_e_trechos_em_ordem_cron
     assert len(aresta["triplas"]) == aresta["peso"]
 
 
+PAGINA = {"limite_layout_navegador": 500, "nos_iniciais": 150}
+
+
+def _estrela(n):
+    """Rede com ``n`` nos: um centro ligado a todos os outros."""
+    MG, G = nx.MultiDiGraph(), nx.DiGraph()
+    G.add_nodes_from(["centro"][:n])
+    MG.add_nodes_from(G)
+    for i in range(n - 1):
+        MG.add_edge("centro", f"n{i}", verbo="ver", post_id=str(i))
+        G.add_edge("centro", f"n{i}", peso=1)
+    return G, MG, dict.fromkeys(G, 0.5), dict.fromkeys(G, 1)
+
+
+def test_ate_o_limite_os_dados_da_pagina_nao_mudam():
+    rede = _estrela(500)
+    assert ru.dados_rede_interativa(*rede, pagina=PAGINA) == ru.dados_rede_interativa(*rede)
+
+
+def test_acima_do_limite_a_pagina_recebe_as_posicoes_prontas():
+    rede = _estrela(501)
+    d, de_novo = (ru.dados_rede_interativa(*rede, pagina=PAGINA) for _ in range(2))
+    assert d["meta"]["nos_iniciais"] == 150 and d["meta"]["nos"] == 501
+    assert all(isinstance(n[c], int) for n in d["nodes"] for c in "xy")
+    assert len({(n["x"], n["y"]) for n in d["nodes"]}) > 490
+    assert d == de_novo                                                  # mesma semente, mesmas posicoes
+    assert d["nodes"] != ru.dados_rede_interativa(*rede, seed=7, pagina=PAGINA)["nodes"]
+
+
+def test_nos_iniciais_nao_passa_do_tamanho_da_rede():
+    d = ru.dados_rede_interativa(*_estrela(20), pagina={"limite_layout_navegador": 10, "nos_iniciais": 150})
+    assert d["meta"]["nos_iniciais"] == 20
+
+
+def test_posicoes_de_rede_vazia_ou_de_um_no():
+    assert ru.posicoes_da_rede(nx.DiGraph(), 42) == {}
+    G = nx.DiGraph()
+    G.add_node("a")
+    assert ru.posicoes_da_rede(G, 42) == {"a": (0, 0)}
+    d = ru.dados_rede_interativa(*_estrela(1), pagina={"limite_layout_navegador": 0, "nos_iniciais": 150})
+    assert d["meta"]["nos_iniciais"] == 1 and (d["nodes"][0]["x"], d["nodes"][0]["y"]) == (0, 0)
+
+
 def test_montar_rede_leva_a_data_do_post_para_cada_tripla():
     df = _triplas_de_mao()
     MG, _, _ = ru.montar_rede(df, CFG_REDE, "post_id")

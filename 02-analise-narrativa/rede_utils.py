@@ -173,14 +173,25 @@ def _trecho(texto: str) -> str:
     return texto if len(texto) <= TRECHO_MAX else texto[:TRECHO_MAX - 1].rstrip() + "…"
 
 
+def posicoes_da_rede(G, seed: int) -> dict[str, tuple[int, int]]:
+    """Posição de cada nó na página, em pixels do desenho; a mesma semente dá as mesmas posições."""
+    n = G.number_of_nodes()
+    if n < 2:
+        return {no: (0, 0) for no in G}
+    pos = nx.spring_layout(nx.Graph(G), seed=seed, iterations=60, k=2 / n ** 0.5, scale=60 * n ** 0.5)
+    return {no: (round(float(x)), round(float(y))) for no, (x, y) in pos.items()}
+
+
 def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float],
-                          rodada: str = "", seed: int = 42) -> dict:
+                          rodada: str = "", seed: int = 42, pagina: Mapping | None = None) -> dict:
     """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
     como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso, os posts
     de origem e os trechos (`[sentença, post_id, verbos, data]`, uma entrada por sentença distinta, cortada
     em `TRECHO_MAX`, em ordem cronológica) tirados de `MG` (uma aresta por tripla). `triplas` traz cada uma
     (`[verbo, post_id, data, índice em trechos ou -1, passiva, negação]`): é dela que a página recalcula a
-    rede ao filtrar por verbo ou período. Datas em `AAAA-MM-DD`, vazias quando faltam."""
+    rede ao filtrar por verbo ou período. Datas em `AAAA-MM-DD`, vazias quando faltam.
+    `pagina` = `grafo.pagina`: acima de `limite_layout_navegador` nós, cada nó leva a posição pronta (`x`, `y`) e
+    `meta.nos_iniciais` diz quantos a página mostra ao abrir."""
     verbos, posts = defaultdict(lambda: defaultdict(int)), defaultdict(set)
     trechos = defaultdict(dict)  # par -> {(post_id, sentenca): (verbos, data)}
     triplas = defaultdict(list)  # par -> [(verbo, post_id, data, sentenca, passiva, negacao)]
@@ -216,25 +227,31 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
     meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
             "triplas": MG.number_of_edges(),
             "posts": len({str(d["post_id"]) for _, _, d in MG.edges(data=True)})}
+    if pagina and len(nos) > pagina["limite_layout_navegador"]:
+        pos = posicoes_da_rede(G, seed)
+        for no, n in zip(nos, G.nodes()):
+            no["x"], no["y"] = pos[n]
+        meta["nos_iniciais"] = min(pagina["nos_iniciais"], len(nos))
     return {"meta": meta, "nodes": nos, "edges": arestas}
 
 
 def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
-                    seed: int = 42, titulo: str | None = None) -> dict:
+                    seed: int = 42, titulo: str | None = None, pagina: Mapping | None = None) -> dict:
     """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca, filtro por
     verbo e por período e, ao clicar num nó ou numa aresta, as relações, os verbos, o peso, os posts e as
     sentenças de origem com a data. `G` = DiGraph agregado (peso);
     `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca, data). Tamanho do nó pela raiz do grau
     ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
     embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
-    rede, cai na fonte do sistema. `titulo` é o texto da aba do navegador (padrão: a pasta da rodada).
+    rede, cai na fonte do sistema. `pagina` (`grafo.pagina`): numa rede grande, a página recebe as posições prontas
+    e abre só com os nós principais. `titulo` é o texto da aba do navegador (padrão: a pasta da rodada).
     Devolve os dados gravados na página."""
     from html import escape
 
     import pyvis
 
     destino = Path(destino)
-    dados = dados_rede_interativa(G, MG, tendencia, grau, rodada=destino.parent.name, seed=seed)
+    dados = dados_rede_interativa(G, MG, tendencia, grau, rodada=destino.parent.name, seed=seed, pagina=pagina)
     vis_js = (Path(pyvis.__file__).parent / "lib" / "vis-9.1.2" / "vis-network.min.js").read_text(encoding="utf-8")
     dados_js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = (_TEMPLATE_REDE.read_text(encoding="utf-8")

@@ -47,6 +47,9 @@ grafo:
     z_minimo: 2                      # criterios de estrutura alem da estrela
     ari_sementes_minimo: 0.8
     ari_bootstrap_minimo: 0.5
+  pagina:                            # rede_interativa.html
+    limite_layout_navegador: 500     # ate esse numero de nos, o navegador posiciona a rede; acima, as posicoes vao prontas
+    nos_iniciais: 150                # so acima do limite: nos (por grau ponderado) mostrados ao abrir
   figura:
     largura: 14
     altura: 10
