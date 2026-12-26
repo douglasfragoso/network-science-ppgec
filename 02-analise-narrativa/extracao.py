@@ -9,8 +9,9 @@ Fluxo:
 3. Recaptura, uma sentenca por chamada: sentenca + anterior + verbos-alvo + triplas do SVO nela -> so as
    relacoes que faltam. So entram triplas cujo verbo e um verbo-alvo da sentenca; os nos passam pela regra
    do projeto (``normalizar_no``).
-4. Ajustes (``ajustar_captura``) e regras da rede; juiz PASS/FAIL (``julgar_llm``) em todas as triplas;
-   corretor nas reprovadas (``corrigir_reprovadas``), que voltam ao juiz. Orquestracao em ``pipeline_llm.py``.
+4. Ajustes (``ajustar_captura``) e regras da rede; juiz PASS/FAIL (``julgar_llm``) nas triplas do SVO
+   (nas recapturadas, so com ``extracao_llm.juiz_nas_recapturas``); corretor nas reprovadas que tem conserto
+   (``sem_conserto``, ``corrigir_reprovadas``), que voltam ao juiz. Orquestracao em ``pipeline_llm.py``.
 """
 from __future__ import annotations
 
@@ -96,10 +97,12 @@ def _sentenca_de_cada_tripla(sentencas_triplas: pd.Series, textos: list) -> pd.S
 DETERMINANTES = {"o", "a", "os", "as", "um", "uma", "do", "da", "dos", "das", "no", "na", "nos", "nas",
                  "meu", "minha", "seu", "sua", "nosso", "nossa", "esse", "essa", "este", "esta", "pelo", "pela"}
 
+CLASSES_DE_NOME = {"NOUN", "PROPN", "PRON", "NUM"}
+
 
 def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: list, nlp,
                         nos_contados=(), verbos_com_tripla: bool = False,
-                        formas_verbais: dict | None = None) -> pd.DataFrame:
+                        formas_verbais: dict | None = None, verbos_fora=(), exige_nome: bool = False) -> pd.DataFrame:
     """Uma linha por sentenca de cada post, com o que o SVO extraiu dela e os verbos-alvo.
 
     A tripla e atribuida a sentenca pelo texto (``triplas.sentenca`` sai do mesmo segmentador).
@@ -114,6 +117,10 @@ def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: 
     ``formas_verbais`` (``{forma: lema}``, ``extracao_llm.formas_verbais``): forma verbal que o parser le como
     substantivo, nome proprio ou adjetivo ("desejo a voce", "VOCE CONHECE", "poder titular") vira alvo com o
     lema da lista, salvo logo depois de determinante ("o desejo do povo").
+
+    Filtro da fila (``motivo`` vazio, a sentenca nao vai a LLM): ``exige_nome`` tira a que nao tem substantivo,
+    nome proprio, pronome nem numeral; ``verbos_fora`` tira aquela cujos verbos-alvo estao todos na lista. A
+    sentenca com outro verbo-alvo vai inteira, com todos os verbos.
     """
     import svo_utils as su
 
@@ -144,7 +151,9 @@ def sentencas_do_corpus(posts: pd.DataFrame, triplas: pd.DataFrame, flags_rede: 
             sem_tripla = [(f, l) for f, l in alvo if l not in verbos_rede]
             if not verbos_com_tripla:
                 alvo = sem_tripla
-            if not alvo:
+            if not alvo or {l for _, l in alvo} <= set(verbos_fora or ()):
+                motivo = ""
+            elif exige_nome and not any(tok.pos_ in CLASSES_DE_NOME for tok in sent):
                 motivo = ""
             elif not sem_tripla:
                 motivo = "d"
@@ -208,12 +217,13 @@ def recapturar_llm(chat, fila: pd.DataFrame, bloco: dict, nlp, modelo: str, max_
                                          "resposta", "ms"])
 
 
-def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame) -> pd.DataFrame:
+def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame, verbos_fora=()) -> pd.DataFrame:
     """Sentencas da fila com verbo-alvo ainda sem tripla aprovada pelo juiz, para a 2a recaptura.
 
     Casa as triplas com a sentenca por ``post_id`` e texto. Em cada linha: ``verbos_alvo`` e ``formas_alvo`` so com
     os verbos descobertos (no infinitivo); ``triplas_svo`` com as aprovadas da sentenca (o LLM nao as repete);
-    ``reprovadas`` com uma linha ``(s; v; o): motivo`` por tripla reprovada, ou ``NENHUMA``.
+    ``reprovadas`` com uma linha ``(s; v; o): motivo`` por tripla reprovada, ou ``NENHUMA``. A sentenca em que so
+    faltam verbos de ``verbos_fora`` nao entra.
     """
     if sent.empty:
         return sent.assign(reprovadas=pd.Series(dtype=str))
@@ -226,7 +236,7 @@ def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame) -> pd.Dat
         ok, ruim = da[aprova[nela]], da[~aprova[nela]]
         cobertos = {_sem_neg(v) for v in ok["verbo"]}
         falta = [v for v in s.verbos_alvo if v not in cobertos]
-        if not falta:
+        if set(falta) <= set(verbos_fora or ()):  # vale tambem para nenhum verbo descoberto
             continue
         reprovadas = "\n".join(f"({r.sujeito_no}; {r.verbo}; {r.objeto_no}): {r.juiz_motivo}"
                                 for r in ruim.itertuples(index=False)) or "NENHUMA"
@@ -256,6 +266,13 @@ def julgar_llm(chat, triplas: pd.DataFrame, bloco: dict, max_novos: int = 60) ->
 
 
 # ---------------------------------------------------------------- refletir e corrigir (Zheng et al., 2026)
+
+def sem_conserto(motivos: pd.Series, padroes: list) -> pd.Series:
+    """True para o motivo do juiz que casa com algum dos ``padroes`` (regex, sem diferenciar maiusculas): locucao,
+    bordao, credito... Trocar sujeito ou objeto nao conserta a tripla, entao ela nao vai ao corretor."""
+    regras = [re.compile(p, re.IGNORECASE) for p in padroes or ()]
+    return motivos.fillna("").astype(str).map(lambda m: any(r.search(m) for r in regras)).astype(bool)
+
 
 def corrigir_reprovadas(corretor, juiz, reprovadas: pd.DataFrame, bloco_corretor: dict, bloco_juiz: dict, nlp,
                         ja: set, rodadas: int = 2, no_longo: bool = False, nos_contados=(),

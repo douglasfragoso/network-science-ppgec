@@ -151,3 +151,69 @@ def test_csvs_do_juiz_e_finais_trazem_os_metadados_do_post_em_todas_as_origens(m
         assert len(t) == n
         for coluna, valor in meta.items():
             assert t[coluna].tolist() == [valor] * n, (nome, coluna)
+
+
+# ---------------------------------------------------------------- menos chamadas
+
+def test_corretor_pula_motivo_sem_conserto(monkeypatch, tmp_path):
+    corretor = _Chat("DESCARTAR")
+    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: corretor)
+    todas = _todas()
+    todas["juiz_aprova"] = [False, False, True]
+    todas["juiz_motivo"] = ["'x' é locução.", "sujeito trocado", ""]
+    a = types.SimpleNamespace(corretor_modelo=None, extrator="falso", paralelo=1, think=None, ajuste_no_longo=False)
+    prompts = {"corretor": {"instrucao": "C", "entrada": "{sentenca} {motivo}", "exemplos": []}, "juiz": None}
+
+    def corrigir(ignora):
+        corretor.vistos.clear()
+        return pb._corrigir(a, todas.copy(), _sent(), todas[todas.juiz_aprova], None, prompts, None, [], None, [],
+                            tmp_path, ignora)
+
+    depois, correcao = corrigir(["locução"])
+    assert len(corretor.vistos) == 1 and "sujeito trocado" in corretor.vistos[0][-1]["content"]
+    assert correcao["puladas"] == 1 and correcao["reprovadas"] == 1
+    assert depois["juiz_aprova"].tolist() == [False, False, True]       # a pulada continua reprovada
+    assert corrigir([])[1]["puladas"] == 0 and len(corretor.vistos) == 2
+    assert corrigir(["locução", "trocado"])[1] == {"puladas": 2} and not corretor.vistos
+
+
+def _estado_do_juiz(juiz, monkeypatch, tmp_path, nas_recapturas, n_svo=1):
+    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: juiz)
+    triplas = _todas().drop(columns=["origem", "juiz_aprova", "juiz_motivo"])
+    e = _estado(True, juiz)
+    e["a"].juiz = "falso"
+    e.update(rede=triplas.iloc[[2]].iloc[:n_svo], rec=triplas.iloc[:2], saida=tmp_path, gold=None,
+             posts=pd.DataFrame([{"post_id": "p1"}]), CFG={"juiz_nas_recapturas": nas_recapturas})
+    return pb.etapa_juiz(e)["todas"]
+
+
+def test_juiz_so_nas_triplas_do_svo(monkeypatch, tmp_path):
+    juiz = _Chat("FAIL: motivo")
+    t = _estado_do_juiz(juiz, monkeypatch, tmp_path, False)
+    assert len(juiz.vistos) == 1 and "visitar" in juiz.vistos[0][-1]["content"]
+    assert t["origem"].tolist() == ["extrator", "recaptura", "recaptura"]
+    assert t["juiz_aprova"].tolist() == [False, True, True]
+    assert t["juiz_motivo"].tolist() == ["motivo", "", ""]
+    assert t["juiz_resposta"].tolist() == ["FAIL: motivo", "sem juiz", "sem juiz"]
+
+
+def test_juiz_sem_triplas_do_svo(monkeypatch, tmp_path):
+    juiz = _Chat("PASS")
+    t = _estado_do_juiz(juiz, monkeypatch, tmp_path, False, n_svo=0)
+    assert not juiz.vistos and len(t) == 2 and t["juiz_aprova"].all()
+    assert {"juiz_aprova", "juiz_motivo", "juiz_resposta"} <= set(t.columns)
+
+
+def test_juiz_nas_recapturas_ligado(monkeypatch, tmp_path):
+    juiz = _Chat("FAIL: motivo")
+    t = _estado_do_juiz(juiz, monkeypatch, tmp_path, True)
+    assert len(juiz.vistos) == 3 and not t["juiz_aprova"].any()
+
+
+def test_segunda_recaptura_sem_juiz(monkeypatch, nlp):
+    extrator, juiz = _Chat("(eu; participar; festa)"), _Chat("FAIL: motivo")
+    monkeypatch.setattr(pb.lc, "chat_da_especificacao", lambda *a, **k: extrator)
+    e = pb.etapa_segunda_recaptura({**_estado(True, juiz), "nlp": nlp, "CFG": {"juiz_nas_recapturas": False}})
+    nova = e["todas"].iloc[-1]
+    assert not juiz.vistos and nova["origem"] == "recaptura2" and nova["objeto_no"] == "festa"
+    assert bool(nova["juiz_aprova"]) and nova["juiz_motivo"] == "" and nova["juiz_resposta"] == "sem juiz"

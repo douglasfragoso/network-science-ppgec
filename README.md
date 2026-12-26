@@ -40,7 +40,7 @@ Corpus → Pré-processamento → Extração SVO → Regras da rede (erros do pa
        → Ajustes e regras → Juiz LLM → Corretor LLM → Filtros da rede → Rede
 ```
 
-As regras de erro do parser são aplicadas antes do LLM para escolher onde ele recaptura: as sentenças com verbo sem tripla aproveitada vão à recaptura, e o juiz avalia as triplas aproveitadas do SVO e as recapturadas.
+As regras de erro do parser são aplicadas antes do LLM para escolher onde ele recaptura: as sentenças com verbo sem tripla aproveitada vão à recaptura, e o juiz avalia as triplas aproveitadas do SVO e as corrigidas. As recapturadas entram só com os ajustes e as regras.
 
 | Passo | Notebook ou módulo | Entrada → saída |
 |---|---|---|
@@ -67,7 +67,22 @@ As regras da rede são aplicadas em duas etapas, com as mesmas flags nas duas ve
 
 A avaliação mede a extração antes dos filtros da rede: 24 triplas do SVO (14 corretas) e 36 do SVO + LLM (34 corretas) contam na medida, mas não viram aresta. Tripla repetida **não** é removida: soma peso na aresta, que fica mais grossa. “Verbo com 2+ sujeitos ou objetos” é ambiguidade do parser, não repetição.
 
-A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla aproveitada (162 de 272), uma sentença por chamada, com a frase anterior como contexto e a lista dos verbos a recuperar. O juiz avalia as triplas aproveitadas do SVO e as da recaptura; as que saíram como erro do parser não são julgadas.
+A fila da recaptura leva ao LLM só as sentenças com algum verbo sem tripla aproveitada, uma sentença por chamada, com a frase anterior como contexto e a lista dos verbos a recuperar. As triplas que saíram como erro do parser não são julgadas.
+
+### Opções que reduzem as chamadas
+
+Ficam em `extracao_llm`, no `params.yaml`:
+
+| Opção | Padrão | Efeito |
+|---|---|---|
+| `fila_exige_nome` | `true` | Sentença sem substantivo, nome próprio, pronome ou numeral não vai à recaptura |
+| `verbos_fora_da_fila` | ligação, `ir`, `vir`, `acontecer`, `poder`, `dever` | Sentença em que todos os verbos a recuperar estão na lista não vai à recaptura |
+| `corretor_ignora_motivos` | locução, bordão, crédito, legenda... | Tripla reprovada por motivo sem conserto não vai ao corretor |
+| `juiz_nas_recapturas` | `false` | As triplas das duas recapturas entram sem juiz, marcadas com `juiz_resposta = sem juiz` |
+
+Com o padrão, a amostra pede 489 respostas ao LLM (143 de 272 sentenças na fila). No pareamento automático, saem 245 triplas, com precisão de 87,3, recall de 87,0 e F1 de 87,2; a rodada de referência, com 234 triplas, tem F1 de 88,8. As duas primeiras opções e a do corretor não mudam nenhuma das 234 triplas da rodada de referência. Sem juiz nas recapturas, a precisão cai, e parte dos erros inverte o sentido da frase: `(nós; desmatar; caatinga)` sai de um trecho que fala em deixar de desmatar.
+
+**A rodada de referência usa o juiz em todas as triplas e nenhum desses cortes** (`juiz_nas_recapturas: true`, `fila_exige_nome: false` e as duas listas vazias). Os resultados auditados deste README, inclusive o F1 de 92,3%, valem para ela, não para a configuração padrão.
 
 ## Rede (SVO + LLM)
 
@@ -122,7 +137,7 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
      extracao_llm: true            # false = a rede usa só as triplas do SVO
    ```
    Os resultados deste README são os da rodada de referência em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259` (SVO) e `..._llm_20261126_233110` (SVO + LLM).
-4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). Na amostra: 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina.**
+4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A rodada de referência fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min; a configuração padrão pede 489. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina.**
 5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO.
 6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
 

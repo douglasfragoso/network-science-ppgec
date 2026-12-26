@@ -277,6 +277,7 @@ def test_triplas_para_rede_tem_o_formato_do_notebook_01_e_a_persona():
     assert r.loc[1, "sujeito"] == "O governo" and bool(r.loc[1, "no_temporal_objeto"]) and not r.loc[1, "sujeito_oculto"]
     assert r["governador"].tolist() == ["Raquel Lyra"] * 2
 
+
 def test_completar_metadados_preenche_pelo_post_sem_apagar_o_que_ja_existe():
     t = pd.DataFrame([{"post_id": "p1", "governador": "Raquel Lyra", "data": "2023-01-24 01:26:00"},
                       {"post_id": "p2", "governador": None, "data": ""}])
@@ -350,3 +351,76 @@ def test_verbo_com_lema_sem_infinitivo_usa_a_forma_listada(nlp):
     s = rc.sentencas_do_corpus(pd.DataFrame([{"post_id": "p1", "message": "Desejo a todos muita paz."}]),
                                _triplas_vazias(), FLAGS, nlp, formas_verbais=FORMAS)
     assert s.loc[0, "verbos_alvo"] == ["desejar"]
+
+
+# ---------------------------------------------------------------- menos chamadas: fila e corretor
+
+VERBOS_FORA = ["ser", "estar", "ficar", "ir", "vir", "poder", "dever"]
+
+
+def _fila(nlp, texto, **opcoes):
+    posts = pd.DataFrame([{"post_id": "p1", "message": texto}])
+    return rc.sentencas_do_corpus(posts, _triplas().iloc[:0], FLAGS, nlp, **opcoes)
+
+
+def test_filtro_tira_sentenca_sem_nome(nlp):
+    assert _fila(nlp, "Seguimos trabalhando!").iloc[0]["motivo"] == "a"
+    assert _fila(nlp, "Seguimos trabalhando!", exige_nome=True).iloc[0]["motivo"] == ""
+    assert _fila(nlp, "Entregamos a escola.", exige_nome=True).iloc[0]["motivo"] == "a"
+
+
+def test_filtro_tira_sentenca_so_com_verbos_da_lista(nlp):
+    texto = "A equipe ficou feliz com a festa."
+    assert _fila(nlp, texto).iloc[0]["verbos_alvo"] == ["ficar"]
+    assert _fila(nlp, texto, verbos_fora=VERBOS_FORA).iloc[0]["motivo"] == ""
+
+
+def test_filtro_nao_muda_sentenca_mista(nlp):
+    texto = "A equipe ficou feliz e entregou a escola."
+    sem, com = _fila(nlp, texto).iloc[0], _fila(nlp, texto, verbos_fora=VERBOS_FORA, exige_nome=True).iloc[0]
+    assert com["verbos_alvo"] == ["entregar", "ficar"] and com["motivo"] == "a"
+    for coluna in ("motivo", "verbos_alvo", "formas_alvo"):
+        assert com[coluna] == sem[coluna]
+
+
+def test_filtro_desligado_e_o_padrao(nlp):
+    texto = POST + " Vamos juntos! A equipe ficou feliz com a festa."
+    pd.testing.assert_frame_equal(_fila(nlp, texto), _fila(nlp, texto, verbos_fora=[], exige_nome=False))
+    assert (_fila(nlp, texto)["motivo"] == "a").sum() >= 3
+
+
+def test_segunda_fila_pula_so_verbos_da_lista():
+    texto = "A equipe ficou feliz e entregou a escola."
+    sent = pd.DataFrame([{"sentenca_id": "p1_001", "post_id": "p1", "texto": texto, "triplas_svo": [],
+                          "verbos_alvo": ["entregar", "ficar"], "formas_alvo": ["ficou", "entregou"], "motivo": "a"}])
+    todas = pd.DataFrame([{"post_id": "p1", "sujeito_no": "equipe", "verbo": "entregar", "objeto_no": "escola",
+                           "sentenca": texto, "juiz_aprova": True, "juiz_motivo": ""}])
+    assert rc.fila_da_segunda_recaptura(sent, todas).iloc[0]["verbos_alvo"] == ["ficar"]
+    assert rc.fila_da_segunda_recaptura(sent, todas, verbos_fora=VERBOS_FORA).empty
+    todas["juiz_aprova"] = False       # `entregar` descoberto: a sentenca volta com os dois verbos
+    r = rc.fila_da_segunda_recaptura(sent, todas, verbos_fora=VERBOS_FORA)
+    assert r.iloc[0]["verbos_alvo"] == ["entregar", "ficar"]
+
+def test_lista_nula_no_yaml_vale_como_vazia(nlp):
+    # chave sem valor no params.yaml chega como None
+    texto = "A equipe ficou feliz com a festa."
+    pd.testing.assert_frame_equal(_fila(nlp, texto, verbos_fora=None), _fila(nlp, texto))
+    sent = _fila(nlp, texto)
+    todas = pd.DataFrame([{"post_id": "p2", "sujeito_no": "a", "verbo": "b", "objeto_no": "c", "sentenca": "",
+                           "juiz_aprova": True, "juiz_motivo": ""}])
+    assert rc.fila_da_segunda_recaptura(sent, todas, verbos_fora=None).iloc[0]["verbos_alvo"] == ["ficar"]
+
+
+def test_sem_conserto():
+    import yaml
+    params = yaml.safe_load((Path(rc.__file__).parent / "configs" / "params.yaml").read_text(encoding="utf-8"))
+    padroes = params["extracao_llm"]["corretor_ignora_motivos"]
+    casos = {"'correr risco' é locução.": True, "o trecho é crédito.": True, "'Fazer história' é LOCUÇÃO.": True,
+             "o verbo 'virar' é de transformação com predicativo.": True,
+             "o infinitivo é comentário genérico ou impessoal.": True,
+             "o objeto é crédito, não linha.": False, "o sujeito é eu, não orgulho.": False,
+             "o sujeito é sujeito do verbo ser e o verbo da tripla é predicativo.": False, "": False}
+    motivos = pd.Series(list(casos), index=range(5, 5 + len(casos)))
+    r = rc.sem_conserto(motivos, padroes)
+    assert r.tolist() == list(casos.values()) and r.index.equals(motivos.index)
+    assert not rc.sem_conserto(motivos, []).any()
