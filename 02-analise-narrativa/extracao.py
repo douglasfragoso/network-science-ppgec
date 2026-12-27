@@ -186,6 +186,7 @@ def _responder(chat, lista_msgs: list, max_novos: int) -> list:
     return mapear(lambda m: chat.chat(m, max_novos), lista_msgs)
 
 
+SEM_RESPOSTA = "SEM RESPOSTA"   # texto no lugar da resposta que o modelo nao deu
 MAX_RECAPTURA = 200      # tokens da resposta da recaptura
 
 
@@ -243,6 +244,8 @@ def fila_da_segunda_recaptura(sent: pd.DataFrame, todas: pd.DataFrame, verbos_fo
         nela = pd.Series([k == (s.post_id, str(s.texto).strip()) for k in chave], index=todas.index, dtype=bool)
         da = todas[nela]
         ok, ruim = da[aprova[nela]], da[~aprova[nela]]
+        if "juiz_resposta" in ruim:      # sem veredito nao ha motivo a mostrar
+            ruim = ruim[ruim["juiz_resposta"] != SEM_RESPOSTA]
         cobertos = {_sem_neg(v) for v in ok["verbo"]}
         falta = [v for v in s.verbos_alvo if v not in cobertos]
         if set(falta) <= set(verbos_fora or ()):  # vale tambem para nenhum verbo descoberto

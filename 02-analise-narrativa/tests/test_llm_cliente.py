@@ -1,5 +1,6 @@
 """Clientes de LLM (Ollama local/nuvem, OpenAI), cache em disco e montagem das mensagens, sem rede."""
 import io
+import pytest
 import json
 
 import llm_cliente as lc
@@ -165,6 +166,84 @@ def test_resposta_vazia_gera_erro_e_nao_grava_cache(tmp_path, monkeypatch):
         assert "length" in str(erro)
     assert len(corpos) == 1                                   # nao repete a chamada
     assert not cache.exists() or cache.read_text(encoding="utf-8") == ""
+
+
+def _chat_com_falhas(monkeypatch, falhas, ok="PASS"):
+    """ChatOllama cujo ``urlopen`` levanta ``falhas`` em ordem e depois responde ``ok``; devolve tambem as esperas."""
+    esperas, fila, pedidos = [], list(falhas), []
+
+    def falso_urlopen(req, timeout=None):
+        pedidos.append(json.loads(req.data))
+        if fila:
+            raise fila.pop(0)
+        return io.BytesIO(json.dumps({"message": {"content": ok}}).encode("utf-8"))
+
+    monkeypatch.delenv("OLLAMA_CACHE", raising=False)
+    monkeypatch.setattr(lc.urllib.request, "urlopen", falso_urlopen)
+    monkeypatch.setattr(lc.time, "sleep", esperas.append)
+    return lc.ChatOllama("gemma4:31b"), esperas, pedidos
+
+
+def _http(codigo, texto=""):
+    return lc.urllib.error.HTTPError("u", codigo, "erro", {}, io.BytesIO(texto.encode("utf-8")))
+
+
+MSG = [{"role": "user", "content": "x"}]
+
+
+def test_queda_de_ate_60_segundos_nao_para_a_rodada(monkeypatch):
+    falhas = [lc.urllib.error.URLError("sem rede"), _http(429, "too many requests"), _http(503),
+              TimeoutError(), _http(500)]
+    chat, esperas, pedidos = _chat_com_falhas(monkeypatch, falhas)
+    assert chat.chat(MSG, 10) == "PASS"
+    assert esperas == [2, 4, 8, 16, 30] and sum(esperas) == 60 and len(pedidos) == 6
+
+
+def test_depois_de_60_segundos_devolve_o_erro(monkeypatch):
+    chat, esperas, _ = _chat_com_falhas(monkeypatch, [lc.urllib.error.URLError("sem rede")] * 6)
+    with pytest.raises(lc.urllib.error.URLError):
+        chat.chat(MSG, 10)
+    assert sum(esperas) == 60
+
+
+@pytest.mark.parametrize("erro,aviso", [(_http(401), "401"), (_http(404, "model not found"), "404"),
+                                        (_http(429, "you reached your usage limit"), "cota")])
+def test_erro_que_nao_passa_sozinho_para_na_hora(monkeypatch, erro, aviso):
+    chat, esperas, pedidos = _chat_com_falhas(monkeypatch, [erro])
+    with pytest.raises(RuntimeError, match=aviso):
+        chat.chat(MSG, 10)
+    assert not esperas and len(pedidos) == 1
+
+
+def test_vazia_duas_vezes_vira_sem_resposta_e_fica_fora_do_cache(tmp_path, monkeypatch):
+    corpos, cache = [], tmp_path / "cache.jsonl"
+    monkeypatch.setenv("OLLAMA_CACHE", str(cache))
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde(
+        corpos, {"message": {"content": ""}, "done_reason": "length"}))
+    lc.zerar_uso()
+    chat = lc.ChatOllama("gemma4:31b", think=True)
+    chat.sem_resposta = "SEM RESPOSTA"
+    assert chat.chat(MSG, 10) == "SEM RESPOSTA" and lc.sem_resposta() == 1
+    assert [c["options"]["num_predict"] for c in corpos] == [10 + 4096, 10 + 16384, 10 + 16384]
+    assert not cache.exists()                                 # a proxima rodada tenta de novo
+
+
+def test_erro_cancela_o_resto_da_fila(monkeypatch):
+    chat, _, pedidos = _chat_com_falhas(monkeypatch, [_http(401) for _ in range(500)])
+    chat.paralelo = 3
+    with pytest.raises(RuntimeError, match="401"):
+        chat.mapear(lambda i: chat.chat(MSG, 10), list(range(500)))
+    assert len(pedidos) < 500
+
+
+def test_dez_vazias_seguidas_param_a_rodada(monkeypatch):
+    monkeypatch.delenv("OLLAMA_CACHE", raising=False)
+    monkeypatch.setattr(lc.urllib.request, "urlopen", _urlopen_que_responde([], {"message": {"content": ""}}))
+    chat = lc.ChatOllama("gemma4:31b")
+    chat.sem_resposta = "SEM RESPOSTA"
+    assert [chat.chat(MSG, 10) for _ in range(9)] == ["SEM RESPOSTA"] * 9
+    with pytest.raises(lc.RespostaVazia, match="10 respostas vazias seguidas"):
+        chat.chat(MSG, 10)
 
 
 def test_uso_soma_tokens_das_chamadas_reais(tmp_path, monkeypatch):

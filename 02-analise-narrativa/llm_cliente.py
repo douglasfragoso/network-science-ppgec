@@ -28,6 +28,10 @@ _USO = {"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0}
 _CONSULTAS = {}          # etapa -> contadores de ``consultas()``
 _ETAPA = {"atual": None}
 _TRAVA_USO = threading.Lock()
+_SEM_RESPOSTA = {"total": 0}
+
+ESPERAS = (2, 4, 8, 16, 30)   # segundos entre as tentativas de uma chamada ao Ollama: 60 no total
+MAX_VAZIAS_SEGUIDAS = 10      # com ``sem_resposta``: a partir daqui o defeito e do modelo, e a rodada para
 
 
 def zerar_uso() -> None:
@@ -35,7 +39,14 @@ def zerar_uso() -> None:
     with _TRAVA_USO:
         _USO.update(chamadas=0, tokens_entrada=0, tokens_saida=0)
         _CONSULTAS.clear()
+        _SEM_RESPOSTA["total"] = 0
         _ETAPA["atual"] = None
+
+
+def sem_resposta() -> int:
+    """Consultas que terminaram sem texto desde o último ``zerar_uso`` (ver ``ChatOllama.sem_resposta``)."""
+    with _TRAVA_USO:
+        return _SEM_RESPOSTA["total"]
 
 
 def marcar_etapa(nome: str) -> None:
@@ -147,6 +158,18 @@ def _usar_certificados_do_sistema() -> None:
         pass
 
 
+def _mapear(funcao, itens: list, paralelo: int) -> list:
+    """``funcao`` em cada item, com ate ``paralelo`` de uma vez e na mesma ordem. No primeiro erro, cancela o que
+    ainda nao comecou: a fila nao segue consumindo a API."""
+    with ThreadPoolExecutor(max_workers=paralelo) as ex:
+        futuros = [ex.submit(funcao, i) for i in itens]
+        try:
+            return [f.result() for f in futuros]
+        except BaseException:
+            ex.shutdown(wait=False, cancel_futures=True)
+            raise
+
+
 class ChatOllama:
     """Modelo do Ollama (local ou nuvem) com ``chat(mensagens) -> texto``, em paralelo.
 
@@ -155,7 +178,10 @@ class ChatOllama:
     Sem ``think`` o raciocinio vai desligado (``False``): modelo que raciocina por padrao (qwen3) gastaria o
     limite de tokens pensando. Resposta vazia levanta ``RespostaVazia`` e nao entra no cache.
     Com ``se_vazia``, a resposta vazia vale esse texto, entra no cache e soma em ``vazias``.
-    Temperatura 0; ate 4 tentativas por chamada (rede e limite da nuvem); cota mensal esgotada para na hora.
+    Com ``sem_resposta``, a vazia e tentada mais uma vez e entao vale esse texto, fora do cache, e soma em
+    ``lc.sem_resposta()``; ``MAX_VAZIAS_SEGUIDAS`` param a rodada.
+    Temperatura 0. Queda da rede, excesso de consultas e erro do servidor: novas tentativas, com as esperas de
+    ``ESPERAS``. Cota esgotada, chave recusada e pedido invalido param na hora.
     """
 
     URL_NUVEM = "https://ollama.com"
@@ -169,6 +195,7 @@ class ChatOllama:
             _usar_certificados_do_sistema()
         self.cache = CacheRespostas()
         self.se_vazia, self.vazias = None, 0
+        self.sem_resposta, self._vazias_seguidas = None, 0
 
     @classmethod
     def da_especificacao(cls, spec: str, paralelo: int = 1, think=None) -> "ChatOllama":
@@ -201,6 +228,15 @@ class ChatOllama:
             self.vazias += 1
         return self.se_vazia
 
+    def _sem_texto(self, motivo: str) -> str:
+        with _TRAVA_USO:
+            _SEM_RESPOSTA["total"] += 1
+            self._vazias_seguidas += 1
+            seguidas = self._vazias_seguidas
+        if seguidas >= MAX_VAZIAS_SEGUIDAS:
+            raise RespostaVazia(f"{seguidas} respostas vazias seguidas: {motivo}")
+        return self.sem_resposta
+
     def chat(self, mensagens: list, max_novos: int = 300) -> str:
         """Uma chamada a `/api/chat` (ou a resposta do cache). `max_novos` limita os tokens da resposta; com
         raciocínio ligado, somam-se 4.096 para o pensamento, que é descartado. Se o pensamento esgota o limite
@@ -212,8 +248,9 @@ class ChatOllama:
             return self._entregar(self.cache.respostas[chave])
         req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(corpo).encode("utf-8"),
                                      headers=self.cabecalhos)
-        ampliado = False
-        for tentativa in range(4):
+        ampliado = repetida = False
+        tentativa = 0
+        while True:
             try:
                 with urllib.request.urlopen(req, timeout=900) as r:
                     dados = json.loads(r.read().decode("utf-8"))
@@ -228,28 +265,37 @@ class ChatOllama:
                                                  headers=self.cabecalhos)
                     continue
                 if not resposta and self.se_vazia is None:
-                    raise RespostaVazia(f"{self.modelo} devolveu resposta vazia (done_reason="
-                                        f"{dados.get('done_reason')}); com 'length', o limite de tokens acabou "
-                                        "no raciocinio: desligue o @think ou aumente o limite")
+                    motivo = (f"{self.modelo} devolveu resposta vazia (done_reason={dados.get('done_reason')}); "
+                              "com 'length', o limite de tokens acabou no raciocinio: desligue o @think ou "
+                              "aumente o limite")
+                    if self.sem_resposta is None:
+                        raise RespostaVazia(motivo)
+                    if not repetida:
+                        repetida = True
+                        continue
+                    return self._sem_texto(motivo)
+                self._vazias_seguidas = 0
                 self.cache.gravar(chave, resposta)
                 return self._entregar(resposta)
             except RespostaVazia:
                 raise
             except urllib.error.HTTPError as erro:
-                if erro.code == 429 and "usage limit" in erro.read().decode("utf-8", "ignore").lower():
+                texto = erro.read().decode("utf-8", "ignore")
+                if erro.code == 429 and "usage limit" in texto.lower():
                     raise RuntimeError("cota da nuvem do Ollama esgotada (HTTP 429)") from erro
-                if tentativa == 3:
+                if 400 <= erro.code < 500 and erro.code not in (408, 429):
+                    raise RuntimeError(f"o Ollama recusou o pedido ({erro.code}): {texto[:200]}") from erro
+                if tentativa == len(ESPERAS):
                     raise
             except Exception:  # noqa: BLE001 - rede: tenta de novo
-                if tentativa == 3:
+                if tentativa == len(ESPERAS):
                     raise
-            time.sleep(2 ** tentativa)
-        return ""
+            time.sleep(ESPERAS[tentativa])
+            tentativa += 1
 
     def mapear(self, funcao, itens: list) -> list:
         """Aplica `funcao` a cada item com até `paralelo` chamadas simultâneas, mantendo a ordem."""
-        with ThreadPoolExecutor(max_workers=self.paralelo) as ex:
-            return list(ex.map(funcao, itens))
+        return _mapear(funcao, itens, self.paralelo)
 
 
 class ChatOpenAI:
@@ -313,8 +359,7 @@ class ChatOpenAI:
 
     def mapear(self, funcao, itens: list) -> list:
         """Aplica `funcao` a cada item com até `paralelo` chamadas simultâneas, mantendo a ordem."""
-        with ThreadPoolExecutor(max_workers=self.paralelo) as ex:
-            return list(ex.map(funcao, itens))
+        return _mapear(funcao, itens, self.paralelo)
 
 
 def chat_da_especificacao(spec: str, paralelo: int = 1, think=None):

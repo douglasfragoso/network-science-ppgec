@@ -429,9 +429,16 @@ def test_com_tudo_no_cache_roda_com_o_ollama_desligado(monkeypatch, tmp_path, nl
     assert ligada["respostas_vazias_local"] == r["respostas_vazias_local"] == 1
 
 
-def test_resposta_vazia_da_nuvem_continua_sendo_erro(monkeypatch, tmp_path, nlp):
-    with pytest.raises(pb.lc.RespostaVazia):
-        _rodar_com_rede(monkeypatch, tmp_path, nlp, _Rede(nuvem=""), local=None)
+def test_tripla_que_o_juiz_nao_respondeu_fica_fora_e_e_contada(monkeypatch, tmp_path, nlp):
+    # a rodada segue; a tripla nao vai ao corretor, nem volta pela 2a recaptura, que nao passa pelo juiz
+    def nuvem(corpo):
+        return "" if "PASS" in corpo["messages"][0]["content"] else "(nós; entregar; escola)"
+    rede = _Rede(local="(nós; entregar; escola)", nuvem=nuvem)
+    r = _rodar_com_rede(monkeypatch, tmp_path, nlp, rede, juiz_na_recaptura=True, juiz_na_segunda_recaptura=False)
+    assert r["finais"]["triplas"] == 0 and r["sem_resposta"] == 1
+    assert "corretor" not in r["consultas"] or r["consultas"]["corretor"]["api"] == 0
+    segunda = rede.pedidos[-1][1]["messages"][-1]["content"]
+    assert "SEM RESPOSTA" not in segunda and "sem resposta" not in segunda
 
 
 def test_recaptura_local_so_aceita_o_ollama_local():

@@ -227,7 +227,7 @@ def etapa_juiz(e):
     ext = e["rede"].assign(origem="extrator", sentenca_id="", motivo="")
     e["novas"] = e["rec"].assign(origem="recaptura")
     todas = pd.concat([ext, e["novas"]], ignore_index=True)
-    e["juiz"] = lc.chat_da_especificacao(e["a"].juiz, paralelo=e["a"].paralelo, think=e["a"].think)
+    e["juiz"] = _chat(e["a"], e["a"].juiz)
     lc.marcar_etapa("juiz")
     todas = todas.join(_julgar(e, todas))
     todas["casa"] = (av.rotular_extraidas(e["gold"], todas[C], e["AV"]["equivalencias"]).values
@@ -265,7 +265,7 @@ def etapa_segunda_recaptura(e):
     if e["fila2"].empty:
         return e
     lc.marcar_etapa("segunda_recaptura")
-    chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
+    chat = _chat(a, a.extrator)
     rec = rc.recapturar_llm(chat, e["fila2"], e["prompts"]["recaptura"], e["nlp"], a.extrator)
     rec = _filtrar_recaptura(a, rec, e["rede"], e["nlp"], e["contados"])
     if len(rec):
@@ -308,7 +308,7 @@ def etapa_resultado(e):
              **{o: e["CFG"].get(o, True) for o in OPCOES_DO_JUIZ},
              "triplas_sem_juiz": int((e["todas"]["juiz_resposta"] == SEM_JUIZ).sum()), "paralelo": a.paralelo,
              "recaptura_local": a.recaptura_local, "respostas_vazias_local": e.get("vazias_local", 0),
-             "uso_llm": lc.uso(), "consultas": lc.consultas()}
+             "sem_resposta": lc.sem_resposta(), "uso_llm": lc.uso(), "consultas": lc.consultas()}
     if e["tem_gold"]:
         out, falt = _resultado_gold(comum, e["gold"], e["rede_original"], e["rede"], e["sem_correcao"],
                                     e["final"], e["todas"], e["correcao"], conjunto=a.conjunto,
@@ -344,13 +344,20 @@ def _rede_do_extrator(a, trip, nlp, flags_da_rede, contados):
     return rede_original, rede
 
 
+def _chat(a, spec):
+    """Modelo de uma etapa. A resposta que nao vem vale ``rc.SEM_RESPOSTA``: no juiz, a tripla fica fora da rede."""
+    chat = lc.chat_da_especificacao(spec, paralelo=a.paralelo, think=a.think)
+    chat.sem_resposta = rc.SEM_RESPOSTA
+    return chat
+
+
 def _recapturar(a, fila, prompts, nlp, ids):
     """Recaptura das sentencas da fila pela LLM (``recaptura_local`` ou a do ``--extrator``), ou a de uma rodada
     anterior (``--reusar-recaptura``). Devolve as triplas e quantas respostas do modelo local vieram vazias."""
     if not a.reusar_recaptura and getattr(a, "recaptura_local", None):
         return _recapturar_local(a.recaptura_local, fila, nlp)
     if not a.reusar_recaptura:
-        chat = lc.chat_da_especificacao(a.extrator, paralelo=a.paralelo, think=a.think)
+        chat = _chat(a, a.extrator)
         return rc.recapturar_llm(chat, fila, prompts["recaptura"], nlp, a.extrator), 0
     rec = pd.read_csv(a.reusar_recaptura, dtype=str, keep_default_na=False)
     rec = rec[rec.post_id.isin(ids)][[c for c in rec.columns if not c.startswith(("juiz_", "casa"))]]
@@ -404,8 +411,10 @@ def _corrigir(a, todas, sent, sem_correcao, juiz, prompts, nlp, contados, gold, 
     anterior = dict(zip(zip(sent.post_id, sent.texto), sent.texto_anterior))
     todas["contexto"] = [anterior.get((p, x), "") for p, x in zip(todas.post_id, todas.sentenca)]
     ja = set(map(tuple, sem_correcao[C].values))
-    corretor = lc.chat_da_especificacao(a.corretor_modelo or a.extrator, paralelo=a.paralelo, think=a.think)
+    corretor = _chat(a, a.corretor_modelo or a.extrator)
     reprovadas = todas[~todas["juiz_aprova"].astype(bool)]
+    if "juiz_resposta" in reprovadas:    # sem veredito nao ha o que corrigir
+        reprovadas = reprovadas[reprovadas["juiz_resposta"] != rc.SEM_RESPOSTA]
     pula = rc.sem_conserto(reprovadas["juiz_motivo"], ignora_motivos)
     puladas = int(pula.sum())
     tent = rc.corrigir_reprovadas(corretor, juiz, reprovadas[~pula], prompts["corretor"],
