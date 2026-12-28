@@ -246,7 +246,7 @@ div.vis-tooltip {
       <button type="button" id="menos" aria-label="Afastar">−</button>
       <button type="button" id="enquadrar" disabled>Enquadrar seleção</button>
       <label id="rotulo-mostrar" for="mostrar" hidden>Mostrar <select id="mostrar"></select></label>
-      <button type="button" id="original">Rede inteira</button>
+      <button type="button" id="original">Reenquadrar</button>
     </div>
     <p class="legenda-chapa">Arraste para mover · roda do mouse para zoom · clique num nó ou numa aresta · Esc limpa a seleção</p>
   </div>
@@ -353,7 +353,8 @@ const DADOS = /*__DADOS__*/;
   };
   let V = vista();
   const rotulo = (id) => id.startsWith("persona:") ? "persona · " + id.slice(8) : id;
-  const verbosTexto = (e) => e.verbos.map(([v]) => v).join(" - ");
+  // os 3 verbos mais frequentes do par e quantos faltam; a lista completa fica no painel da ligação
+  const verbosTexto = (e) => e.verbos.slice(0, 3).map(([v]) => v).join(" - ") + (e.verbos.length > 3 ? ` +${e.verbos.length - 3}` : "");
 
   // --- cabeçalho
   $("#rodada").textContent = DADOS.meta.rodada;
@@ -714,13 +715,13 @@ const DADOS = /*__DADOS__*/;
 
   // --- painel de detalhe
   const celulas = (pares) => { const dl = el("dl", "celulas"); for (const [k, v] of pares) { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); dl.append(d); } return dl; };
-  // põe os itens na lista de 8 em 8, com um botão para mostrar os seguintes
+  // põe os itens na lista de 8 em 8 (os `primeiros` já abertos), com um botão para mostrar os seguintes
   const PASSO = 8;
-  const paginar = (box, ul, itens, criar) => {
-    let n = 0;
+  const paginar = (box, ul, itens, criar, primeiros = PASSO) => {
+    let n = 0, passo = primeiros;
     const mais = el("button", "mais-itens"); mais.type = "button";
     const mostrar = () => {
-      itens.slice(n, n + PASSO).forEach((x) => ul.append(criar(x))); n = Math.min(n + PASSO, itens.length);
+      itens.slice(n, n + passo).forEach((x) => ul.append(criar(x))); n = Math.min(n + passo, itens.length); passo = PASSO;
       if (n < itens.length) mais.textContent = `Mostrar mais ${Math.min(PASSO, itens.length - n)} de ${itens.length - n} restantes`;
       else mais.remove();
     };
@@ -734,31 +735,58 @@ const DADOS = /*__DADOS__*/;
     b.onclick = () => selecionar({ tipo: "aresta", id: e.id }, { mover: true });
     li.append(b); return li;
   };
-  const desenharDetalhe = () => {
+  const TRECHO_MAX = 280; // caracteres da frase antes do botão que a mostra inteira
+  const itemTrecho = ([texto, post, verbos, data]) => {
+    const li = el("li"), longa = texto.length > TRECHO_MAX, c = el("cite");
+    const q = el("blockquote", null, longa ? texto.slice(0, TRECHO_MAX).trimEnd() + "… " : texto);
+    if (longa) {
+      const tudo = el("button", "mais-itens", "Ver a frase inteira"); tudo.type = "button";
+      tudo.onclick = () => { q.textContent = texto; };
+      q.append(tudo);
+    }
+    if (data) c.append(el("span", null, data.split("-").reverse().join("/")));
+    c.append(el("span", null, "post " + post), el("span", "v", verbos.join(" · ")));
+    li.append(q, c); return li;
+  };
+  // as frases de todas as ligações do nó, cada uma uma vez, em ordem de data (sem data por último)
+  const trechosDoNo = (ligacoes) => {
+    const m = new Map();
+    for (const e of ligacoes) for (const [texto, post, verbos, data] of e.trechos) {
+      const k = post + "\n" + texto;
+      m.set(k, [texto, post, [...new Set([...(m.get(k)?.[2] || []), ...verbos])].sort(), data]);
+    }
+    return [...m.values()].sort((a, b) => !a[3] - !b[3] || (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : 0));
+  };
+  const desenharDetalhe = ({ animar = true } = {}) => {
     const box = $("#detalhe");
     box.replaceChildren();
     const comFiltro = temFiltro() ? " · com os filtros" : "";
-    box.classList.remove("entra"); void box.offsetWidth; box.classList.add("entra");
+    box.classList.remove("entra");
+    if (animar) { void box.offsetWidth; box.classList.add("entra"); }
     if (!sel) { box.append(el("p", "vazio", "Clique num nó ou numa aresta, ou escolha um nó na lista, para ver as relações e as sentenças de origem.")); return; }
     if (sel.tipo === "no") {
       const n = R.nosPorId.get(sel.id);
       const saem = R.arestasPorPeso.filter((e) => e.from === n.id);
       const entram = R.arestasPorPeso.filter((e) => e.to === n.id);
-      box.append(el("p", "nome", rotulo(n.id)), el("p", "meta", `tendência agente ${fmt(n.tend, 2)}${comFiltro}`));
+      const ligacoes = [...new Set([...saem, ...entram])], posts = new Set(ligacoes.flatMap((e) => e.posts)).size;
+      box.append(el("p", "nome", rotulo(n.id)), el("p", "meta", `tendência agente ${fmt(n.tend, 2)} · ${fmt(posts)} post${posts > 1 ? "s" : ""}${comFiltro}`));
       const r = el("div", "ponto-regua"); r.setAttribute("aria-hidden", "true");
       const ponto = el("i"); ponto.style.left = (100 * n.tend) + "%"; ponto.style.background = corTend(n.tend);
       r.append(el("b"), ponto);
       box.append(r, celulas([["grau ponderado", fmt(n.grau)], ["triplas como sujeito", fmt(n.saida)], ["triplas como objeto", fmt(n.entrada)]]));
+      const frases = trechosDoNo(ligacoes);
+      if (frases.length) { box.append(el("h3", null, `Sentenças de origem · ${fmt(frases.length)}`)); paginar(box, el("ul", "trechos"), frases, itemTrecho, 3); }
       if (saem.length) { box.append(el("h3", null, `Faz · ${saem.length} objeto${saem.length > 1 ? "s" : ""}`)); paginar(box, el("ul", "lista"), saem, (e) => linhaAresta(e, e.to, "→ ")); }
       if (entram.length) { box.append(el("h3", null, `Sofre · ${entram.length} sujeito${entram.length > 1 ? "s" : ""}`)); paginar(box, el("ul", "lista"), entram, (e) => linhaAresta(e, e.from, "← ")); }
     } else {
       const e = R.arestasPorId.get(sel.id);
+      const distintas = new Set(e.trechos.map(([texto]) => texto)).size; // texto copiado de um post para outro conta uma vez
       const nome = el("p", "nome");
       const a = el("span", null, rotulo(e.from)), s = el("span", "seta", "→"), b = el("span", null, rotulo(e.to));
       nome.append(a, s, b);
-      box.append(nome, el("p", "meta", `${e.peso} tripla${e.peso > 1 ? "s" : ""} em ${e.posts.length} post${e.posts.length > 1 ? "s" : ""}${comFiltro}`));
-      box.append(el("h3", null, "Verbos"));
-      for (const [v, c] of e.verbos) { const d = el("div", "verbo-linha"); d.append(el("span", null, v), el("span", null, `${c}×`)); box.append(d); }
+      box.append(nome, el("p", "meta", `${e.peso} tripla${e.peso > 1 ? "s" : ""} em ${e.posts.length} post${e.posts.length > 1 ? "s" : ""}${distintas ? ` · ${distintas} frase${distintas > 1 ? "s diferentes" : ""}` : ""}${comFiltro}`));
+      box.append(el("h3", null, e.verbos.length > 5 ? `Verbos · ${e.verbos.length}` : "Verbos"));
+      paginar(box, el("div"), e.verbos, ([v, c]) => { const d = el("div", "verbo-linha"); d.append(el("span", null, v), el("span", null, `${c}×`)); return d; }, 5);
       const marcas = [];
       if (e.passiva) marcas.push(`${e.passiva} na voz passiva`);
       if (e.negacao) marcas.push(`${e.negacao} com negação`);
@@ -766,13 +794,7 @@ const DADOS = /*__DADOS__*/;
       const trechos = e.trechos || [];
       if (trechos.length) {
         box.append(el("h3", null, `Sentenças de origem · ${trechos.length}`));
-        const item = ([texto, post, verbos, data]) => {
-          const li = el("li"), q = el("blockquote", null, texto), c = el("cite");
-          if (data) c.append(el("span", null, data.split("-").reverse().join("/")));
-          c.append(el("span", null, "post " + post), el("span", "v", verbos.join(" · ")));
-          li.append(q, c); return li;
-        };
-        paginar(box, el("ul", "trechos"), trechos, item);
+        paginar(box, el("ul", "trechos"), trechos, itemTrecho);
       } else {
         box.append(el("h3", null, "Posts de origem"));
         const ul = el("ul", "posts"); e.posts.forEach((p) => ul.append(el("li", null, p))); box.append(ul);
@@ -866,7 +888,8 @@ const DADOS = /*__DADOS__*/;
     const trocar = () => {
       if (raiz.dataset.theme === "light") delete raiz.dataset.theme; else raiz.dataset.theme = "light";
       try { localStorage.setItem("rede-tema", raiz.dataset.theme || "dark"); } catch {}
-      rotuloTema(); lerTokens(); aplicarEstilo(); pintarMini(); desenharDetalhe();
+      rotuloTema(); lerTokens(); aplicarEstilo(); pintarMini();
+      desenharDetalhe({ animar: false }); // animado no meio da transição de tema, o Chrome deixa o painel em branco
     };
     if (document.startViewTransition && !calmo) document.startViewTransition(trocar); else trocar();
   };

@@ -118,6 +118,12 @@ def test_filtro_de_autolaco_persona_e_reversivel():
     assert len(df) == 3
 
 
+def test_corrigir_lema_troca_a_forma_e_mantem_a_negacao():
+    lemas = {"quer": "querer", "demos": "dar"}
+    assert [ru.corrigir_lema(v, lemas) for v in ("quer", "nao-quer", "\u200cdemos", "ter", "nao-ter")] == [
+        "querer", "nao-querer", "dar", "ter", "nao-ter"]
+
+
 def test_rotulo_traz_todos_os_verbos_do_par_por_frequencia():
     from collections import Counter
     assert ru.rotulo_verbos(Counter({"reformar": 1, "entregar": 2})) == "entregar - reformar"
@@ -149,7 +155,7 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     # um trecho por sentenca distinta (verbos da mesma sentenca juntos); sentenca vazia nao vira trecho
     assert aresta["trechos"] == [["Entreguei a escola.", "111", ["entregar", "reformar"], ""]]
     longo = next(e for e in dados["edges"] if e["to"] == "hospital")["trechos"][0][0]
-    assert len(longo) == ru.TRECHO_MAX and longo.endswith("…")
+    assert longo == "x" * 400  # a frase vai inteira: a pagina e que abrevia
     persona = next(n for n in dados["nodes"] if n["id"] == "persona:raquellyra")
     assert persona["saida"] == 3 and persona["entrada"] == 0
     assert dados["meta"] | {"rodada": None} == {"rodada": None, "seed": 42, "nos": 4, "pares": 2,

@@ -22,6 +22,11 @@ etapas:
                        # false = o 02 nao chama nada e a rede usa as triplas do SVO
 
 grafo:
+  # formas que o lematizador nao reduziu ao infinitivo; a troca vale so para a rede
+  lemas_corrigidos: {quer: querer, dare: dar, demos: dar, compr: comprar, falor: falar, comandanda: comandar,
+                     reforcei: reforçar, lançávamos: lançar, une: unir, designei: designar, reconstruímor: reconstruir,
+                     reconstruímos: reconstruir, sextuplicamos: sextuplicar, conduz: conduzir, dividi: dividir,
+                     receba: receber, levei: levar}
   min_frequencia: 1             # peso minimo da aresta agregada (subir quando o corpus crescer)
   min_posts_distintos: 1        # ao escalar, exigir evidencias em posts diferentes
   min_frases_distintas: 1       # ao escalar, evitar que um texto repetido sustente sozinho a aresta

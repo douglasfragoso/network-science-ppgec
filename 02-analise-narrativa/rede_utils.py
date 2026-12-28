@@ -129,6 +129,9 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
     if "locucao_verbal" in df_rede.columns and g_cfg.get("excluir_locucao_verbal", False):
         _tirar("locucao_verbal", _flag(df_rede, "locucao_verbal"))
 
+    lemas = g_cfg.get("lemas_corrigidos") or {}
+    df_rede["verbo_negado"] = [corrigir_lema(v, lemas) for v in df_rede["verbo_negado"]]
+
     MG = nx.MultiDiGraph()
     for r in df_rede.itertuples(index=False):
         sentenca, data = getattr(r, "sentenca", ""), getattr(r, "data", "")
@@ -159,18 +162,19 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
     return MG, G, df_rede
 
 
+def corrigir_lema(verbo: str, lemas: Mapping[str, str]) -> str:
+    """Troca a forma flexionada que o lematizador deixou passar pelo infinitivo, mantendo o ``nao-``."""
+    base = str(verbo).removeprefix("nao-")
+    limpo = base.strip("\u200b\u200c\u200d")
+    return str(verbo)[:len(str(verbo)) - len(base)] + lemas.get(limpo, limpo)
+
+
 def rotulo_verbos(contagem: Mapping[str, int]) -> str:
     """Rótulo da aresta: todos os verbos do par, do mais ao menos frequente, separados por ' - '."""
     return " - ".join(v for v, _ in sorted(contagem.items(), key=lambda item: (-item[1], item[0])))
 
 
 _TEMPLATE_REDE = Path(__file__).parent / "templates" / "rede_interativa.html"
-TRECHO_MAX = 280  # caracteres da sentença mostrada no painel da aresta
-
-
-def _trecho(texto: str) -> str:
-    texto = " ".join(texto.split())
-    return texto if len(texto) <= TRECHO_MAX else texto[:TRECHO_MAX - 1].rstrip() + "…"
 
 
 def posicoes_da_rede(G, seed: int) -> dict[str, tuple[int, int]]:
@@ -186,8 +190,8 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
                           rodada: str = "", seed: int = 42, pagina: Mapping | None = None) -> dict:
     """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
     como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso, os posts
-    de origem e os trechos (`[sentença, post_id, verbos, data]`, uma entrada por sentença distinta, cortada
-    em `TRECHO_MAX`, em ordem cronológica) tirados de `MG` (uma aresta por tripla). `triplas` traz cada uma
+    de origem e os trechos (`[sentença, post_id, verbos, data]`, uma entrada por sentença distinta, inteira,
+    em ordem cronológica) tirados de `MG` (uma aresta por tripla). `triplas` traz cada uma
     (`[verbo, post_id, data, índice em trechos ou -1, passiva, negação]`): é dela que a página recalcula a
     rede ao filtrar por verbo ou período. Datas em `AAAA-MM-DD`, vazias quando faltam.
     `pagina` = `grafo.pagina`: acima de `limite_layout_navegador` nós, cada nó leva a posição pronta (`x`, `y`) e
@@ -221,7 +225,7 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
         arestas.append({"id": f"a{i}", "from": str(u), "to": str(v), "peso": int(d["peso"]),
                         "verbos": [[k, c] for k, c in contagem], "posts": sorted(posts[(u, v)]),
                         "passiva": passiva[(u, v)], "negacao": negacao[(u, v)],
-                        "trechos": [[_trecho(t), pid, sorted(vs), data[:10]] for (pid, t), (vs, data) in ordem],
+                        "trechos": [[" ".join(t.split()), pid, sorted(vs), data[:10]] for (pid, t), (vs, data) in ordem],
                         "triplas": [[verbo, pid, data, indice.get((pid, t), -1), pas, neg]
                                     for verbo, pid, data, t, pas, neg in triplas[(u, v)]]})
     meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
