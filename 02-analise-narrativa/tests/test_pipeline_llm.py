@@ -412,7 +412,7 @@ def test_sem_modelo_local_nada_muda(monkeypatch, tmp_path, nlp):
     assert r["recaptura_local"] is None and all(c["model"] == "gemma4:31b" for _, c in rede.pedidos)
 
 
-@pytest.mark.parametrize("modelos,aviso", [(None, "não respondeu"), (("outro:v1",), "ollama create")])
+@pytest.mark.parametrize("modelos,aviso", [(None, "não respondeu"), (("outro:v1",), "ollama pull hf.co/")])
 def test_sem_ollama_ou_sem_o_modelo_para_antes_do_gemma(monkeypatch, tmp_path, nlp, modelos, aviso):
     rede = _Rede(modelos=modelos, local="NENHUMA", nuvem="NENHUMA")
     with pytest.raises(RuntimeError, match=aviso) as erro:

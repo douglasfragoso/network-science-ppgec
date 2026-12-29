@@ -6,6 +6,8 @@ Projeto de pesquisa (UPE). Extração em dois níveis (SVO por regras e extraç�
 
 **Rede interativa do corpus completo:** <https://douglasfragoso.github.io/network-science-ppgec/>
 
+**Modelo treinado (Qwen 2B + LoRA):** <https://huggingface.co/douglas0531/qwen-2B-SVO-extractor>
+
 ## Pergunta de pesquisa
 
 Em que medida a combinação de um extrator Sujeito-Verbo-Objeto (SVO) baseado em regras e de etapas com LLM (recapturar as relações que o SVO perdeu e julgar automaticamente as triplas) recupera as relações narrativas (quem faz o quê a quem) em posts do Instagram, em comparação com o SVO sozinho?
@@ -139,13 +141,14 @@ O padrão custou de fato **US$ 16,38** no corpus completo (US$ 6,3 por mil posts
 
 ### Modelo local da recaptura
 
-O Qwen 2B treinado roda no [Ollama](https://ollama.com) com o nome `svo-recaptura-qwen2b:v1`. O arquivo tem 2 GB e **não está neste repositório**. Com a pasta do modelo exportado (`Modelfile` e `recaptura-q8_0.gguf`):
+O Qwen 2B treinado roda no [Ollama](https://ollama.com) com o nome `svo-recaptura-qwen2b:v1`. O arquivo tem 2 GB e está no [Hugging Face](https://huggingface.co/douglas0531/qwen-2B-SVO-extractor), com o LoRA separado:
 
 ```bash
-ollama create svo-recaptura-qwen2b:v1 -f Modelfile
+ollama pull hf.co/douglas0531/qwen-2B-SVO-extractor
+ollama cp hf.co/douglas0531/qwen-2B-SVO-extractor svo-recaptura-qwen2b:v1
 ```
 
-O notebook 00 confere se o modelo responde. Se o Ollama estiver fechado ou sem o modelo, a extração para com um aviso, em vez de trocar de modelo sozinha. Sem o arquivo, use `recaptura_local: null`: a recaptura volta ao Gemma e passa a gastar API. As respostas da amostra de 50 posts estão no cache versionado, então ela roda mesmo sem o modelo.
+O notebook 00 confere se o modelo responde. Se o Ollama estiver fechado ou sem o modelo, a extração para com um aviso, em vez de trocar de modelo sozinha. Sem o modelo, use `recaptura_local: null`: a recaptura volta ao Gemma e passa a gastar API. As respostas da amostra de 50 posts estão no cache versionado, então ela roda mesmo sem o modelo.
 
 O modelo usa o próprio prompt, `configs/prompts/recaptura_local.md`, que é o texto do treino. Mudar esse texto exige treinar de novo.
 
@@ -270,19 +273,21 @@ Projeção para o corpus completo da Raquel Lyra (2.617 posts), a partir dos 45 
 | Épocas | 3; a 3ª escolhida pelo F1 nos posts de validação (57, 67 e 71) |
 | Taxa de aprendizado, lote, semente | 2e-4, 16, 42 |
 | Tempo de treino | 79 minutos, numa GPU de 4 GB |
+| Modelo publicado | [douglas0531/qwen-2B-SVO-extractor](https://huggingface.co/douglas0531/qwen-2B-SVO-extractor) (Apache 2.0) |
 | Uso | LoRA unido à base e quantizado em 8 bits (GGUF) para o Ollama; F1 de validação igual ao do modelo treinado (71,4) |
 
-**Datasets, em exemplos (triplas)**
+**Datasets**
 
-| Dataset | Tipo de texto | Treino | Validação | Teste |
-|---|---|---:|---:|---:|
-| Posts de outros governadores, anotados com LLM neste projeto | Instagram | 903 (1.040) | 79 (58) | 74 (48) |
-| [Porttinari-base PropBank](https://sites.google.com/icmc.usp.br/poetisa/porttinari-base-propbank) (CC BY 4.0) | notícia | 928 (801) | 100 (52) | 254 (77) |
-| [PropBank.Br](https://huggingface.co/datasets/liaad/Propbank-BR) (MIT) | notícia | 1.047 (800) | 50 (22) | 100 (57) |
-| [DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks) (CC BY 4.0) | tweets sobre bolsa | 975 (670) | 50 (27) | 100 (46) |
-| Raquel Lyra, outros posts | Instagram | **0** | 0 | 379 (211) |
-| Raquel Lyra, amostra de 50 posts | Instagram | **0** | 0 | 134 frases |
-| **Total** | | **3.853 (3.311)** | **279 (159)** | |
+| Fonte, em exemplos (triplas) | Tipo de texto | Treino | Validação | Teste | Total |
+|---|---|---:|---:|---:|---:|
+| [PropBank.Br](https://huggingface.co/datasets/liaad/Propbank-BR) (MIT) | notícia | 1.047 (800) | 50 (22) | 100 (57) | 1.197 (879) |
+| [Porttinari-base PropBank](https://sites.google.com/icmc.usp.br/poetisa/porttinari-base-propbank) (CC BY 4.0) | notícia | 928 (801) | 100 (52) | 254 (77) | 1.282 (930) |
+| [DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks) (CC BY 4.0) | tweets sobre bolsa | 975 (670) | 50 (27) | 100 (46) | 1.125 (743) |
+| Posts de outros governadores, anotados com LLM neste projeto | Instagram | 903 (1.040) | 79 (58) | 74 (48) | 1.056 (1.146) |
+| Raquel Lyra, outros posts | Instagram | **0** | 0 | 379 (211) | 379 (211) |
+| **Total** | | **3.853 (3.311)** | **279 (159)** | **907 (439)** | **5.039 (3.909)** |
+
+A amostra de 50 posts da Raquel Lyra (134 frases) é outra medida, só de teste, e fica fora do total. Dos três corpora públicos foi usada só uma parte, para equilibrar as fontes.
 
 Em 1.511 exemplos de treino (39%), a resposta é `NENHUMA`. Nenhum post da Raquel Lyra entrou no treino. As triplas dos três corpora públicos foram convertidas das anotações originais (papéis semânticos nos PropBanks, sintaxe no DANTEStocks) para o formato deste projeto.
 

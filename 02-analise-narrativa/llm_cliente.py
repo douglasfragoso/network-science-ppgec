@@ -375,6 +375,9 @@ def chat_da_especificacao(spec: str, paralelo: int = 1, think=None):
     return ChatOllama.da_especificacao(spec, paralelo=paralelo, think=think)
 
 
+MODELO_PUBLICADO = "hf.co/douglas0531/qwen-2B-SVO-extractor"
+
+
 def conferir_modelo_local(spec: str, url: str = URL_LOCAL) -> None:
     """Levanta ``RuntimeError``, com o que fazer, se o Ollama nao responde ou nao tem o modelo ``ollama:<modelo>``."""
     modelo = spec.split(":", 1)[1].split("@")[0]
@@ -385,8 +388,8 @@ def conferir_modelo_local(spec: str, url: str = URL_LOCAL) -> None:
     except OSError as erro:
         raise RuntimeError(f"O Ollama não respondeu em {url}. Abra o Ollama e rode de novo. {saida}") from erro
     if modelo not in nomes and f"{modelo}:latest" not in nomes:
-        raise RuntimeError(f"O Ollama não tem o modelo {modelo}. Crie com `ollama create {modelo} -f Modelfile`, na pasta "
-                           f"do modelo exportado (README, \"Modelo local da recaptura\"). {saida}")
+        raise RuntimeError(f"O Ollama não tem o modelo {modelo}. Baixe com `ollama pull {MODELO_PUBLICADO}` e dê "
+                           f"o nome com `ollama cp {MODELO_PUBLICADO} {modelo}`. {saida}")
 
 
 def testar_modelo(spec: str) -> dict:
