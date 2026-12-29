@@ -1,0 +1,97 @@
+{
+ "entrada": "D:\\Documentos\\SVO_PTBR\\02-analise-narrativa\\data\\output\\raquellyra_all_20261227_012328",
+ "posts": 2617,
+ "prompts_versao": "6.0",
+ "extrator": "nuvem:gemma4:31b@think",
+ "juiz": "nuvem:gemma4:31b@think",
+ "corretor_modelo": "nuvem:gemma4:31b@think",
+ "recaptura_reusada": null,
+ "fila_completa": false,
+ "posts_lista": null,
+ "triplas": "D:\\Documentos\\SVO_PTBR\\02-analise-narrativa\\data\\output\\raquellyra_all_20261227_012328\\triplets.csv",
+ "fila": 8051,
+ "segundos": 12268.3,
+ "segundos_recaptura": 241.8,
+ "ajustes": true,
+ "ajuste_no_longo": true,
+ "nos_genericos_contados": [
+  "quem"
+ ],
+ "segunda_recaptura": true,
+ "fila_segunda_recaptura": 6643,
+ "recapturadas_2": 1598,
+ "juiz_na_recaptura": true,
+ "juiz_na_segunda_recaptura": false,
+ "conferir_corrigidas": false,
+ "triplas_sem_juiz": 3209,
+ "paralelo": 3,
+ "recaptura_local": "ollama:svo-recaptura-qwen2b:v1",
+ "respostas_vazias_local": 0,
+ "sem_resposta": 0,
+ "uso_llm": {
+  "chamadas": 17986,
+  "tokens_entrada": 64520707,
+  "tokens_saida": 10311117
+ },
+ "consultas": {
+  "recaptura": {
+   "api": 0,
+   "local": 0,
+   "cache": 8051,
+   "tokens_entrada": 0,
+   "tokens_saida": 0
+  },
+  "juiz": {
+   "api": 8222,
+   "local": 0,
+   "cache": 5235,
+   "tokens_entrada": 25719484,
+   "tokens_saida": 4985477
+  },
+  "corretor": {
+   "api": 3259,
+   "local": 0,
+   "cache": 86,
+   "tokens_entrada": 9649990,
+   "tokens_saida": 1780025
+  },
+  "segunda_recaptura": {
+   "api": 6505,
+   "local": 0,
+   "cache": 146,
+   "tokens_entrada": 29151233,
+   "tokens_saida": 3545615
+  }
+ },
+ "triplas_extrator_na_rede": 8157,
+ "recapturadas": 5380,
+ "corretor": true,
+ "correcao": {
+  "reprovadas": 3337,
+  "puladas": 415,
+  "chamadas_corretor": 3337,
+  "acoes": {
+   "corrigida": 1611,
+   "descartar": 1350,
+   "duplicada": 200,
+   "igual": 127,
+   "verbo_diferente": 38,
+   "fora_das_regras": 11
+  },
+  "aprovadas": 1611,
+  "aprovadas_certas": 0
+ },
+ "finais": {
+  "triplas": 12905,
+  "extrator": 5763,
+  "recaptura": 3933,
+  "correcao": 1611,
+  "recaptura2": 1598
+ },
+ "juiz_reprovou": {
+  "correcao": 0,
+  "extrator": 2305,
+  "recaptura": 1447,
+  "recaptura2": 0
+ }
+}

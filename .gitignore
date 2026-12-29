@@ -10,9 +10,13 @@ docs/**
 **/data/input/*
 !**/data/input/.gitkeep
 **/data/output/*
-# rodada de referencia versionada: a ultima extracao SVO e a ultima extracao LLM da amostra
+# versionadas: a extracao SVO da amostra de 50 posts e as triplas finais do corpus completo
 !02-analise-narrativa/data/output/raquellyra_50_20261126_232259/
-!02-analise-narrativa/data/output/raquellyra_50_20261126_232259_llm_20261126_233110/
+!02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/
+02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/*
+!02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/triplets_llm.csv
+!02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/metricas_nos.csv
+!02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/resultado.json
 
 # Ferramentas
 .deepeval/

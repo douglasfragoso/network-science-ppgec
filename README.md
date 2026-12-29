@@ -2,7 +2,9 @@
 
 Pipeline em Python para extrair **quem faz o quê a quem** de posts de Instagram em português brasileiro, via triplas Sujeito-Verbo-Objeto (SVO) com tratamento explícito de voz passiva, e representar as narrativas como redes dirigidas e ponderadas.
 
-Projeto de pesquisa (UPE). MVP com amostra de 50 posts de Raquel Lyra (PE), extração em dois níveis (SVO por regras e extração com LLM), medida contra um gabarito auditado de 246 relações.
+Projeto de pesquisa (UPE). Extração em dois níveis (SVO por regras e extração com LLM) nos 2.617 posts de Raquel Lyra (PE) de 2023 a 2025. A qualidade é medida numa amostra de 50 posts, contra um gabarito auditado de 246 relações.
+
+**Rede interativa do corpus completo:** <https://douglasfragoso.github.io/network-science-ppgec/>
 
 ## Pergunta de pesquisa
 
@@ -17,7 +19,7 @@ AVP analítico:  governo  → entregar     → escola
 
 ## Dados
 
-| Governadora | UF | Posts coletados | Após a limpeza | Amostra |
+| Governadora | UF | Posts coletados | Após a limpeza (corpus completo) | Amostra da avaliação |
 |---|---|---:|---:|---:|
 | Raquel Lyra | PE | 2.652 | 2.617 | 50 |
 
@@ -91,7 +93,7 @@ Ficam em `extracao_llm`, no `params.yaml`:
 
 A tripla que entra sem juiz fica marcada com `juiz_resposta = sem juiz`.
 
-**A rodada publicada, com F1 de 92,3%, usa o Gemma em todas as etapas, o juiz em todas as triplas e nenhum corte** (`recaptura_local: null`, as três opções do juiz em `true`, `fila_exige_nome: false` e as duas listas vazias). Os números das seções de rede e de validação deste README são dela.
+**A rodada de referência da avaliação, com F1 de 92,3%, usa o Gemma em todas as etapas, o juiz em todas as triplas e nenhum corte** (`recaptura_local: null`, as três opções do juiz em `true`, `fila_exige_nome: false` e as duas listas vazias). São dela os números da [rede da amostra](#amostra-de-50-posts) e da [validação](#validação). A rede do corpus completo usa a configuração padrão da tabela acima.
 
 ### Modelo local da recaptura
 
@@ -107,20 +109,45 @@ O modelo usa o próprio prompt, `configs/prompts/recaptura_local.md`, que é o t
 
 ## Rede (SVO + LLM)
 
-**Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, `rede_interativa.html` da rodada com o corpus completo de Raquel Lyra: 2.617 posts de 2023 a 2025, 2.492 nós e 11.606 triplas). Não há gabarito para o corpus completo: o F1 deste README vale só para a amostra.
+### Corpus completo
 
-A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. Com as triplas por regras dos 2.617 posts (2.156 nós), ela abre em 1,4 s; com o navegador calculando as posições, levava 17 s. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+[![Rede interativa do corpus completo](imagens/rede_corpus_completo.png)](https://douglasfragoso.github.io/network-science-ppgec/)
 
-198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
+**Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/>, publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`.
+
+| | Corpus completo |
+|---|---:|
+| Posts lidos | 2.617 (jan/2023 a out/2025) |
+| Triplas finais | 12.905 |
+| Fora pelos filtros da rede | 1.299 |
+| **Triplas na rede** | **11.606**, de 2.371 posts |
+| Nós | 2.492 |
+| Pares | 5.743 |
+
+As 12.905 triplas estão em [`triplets_llm.csv`](02-analise-narrativa/data/output/raquellyra_all_20261227_012328_llm_20261228_190041/triplets_llm.csv), com a sentença, a data e a etapa de origem de cada uma. Na mesma pasta ficam as métricas dos nós e o resumo da rodada (`resultado.json`).
+
+O juiz leu 13.448 triplas e reprovou 3.752 (27,9%). O corretor recuperou 1.611, e a segunda recaptura trouxe 1.598; essas duas entram sem passar pelo juiz.
+
+A persona é sujeito de 55% das triplas da rede. Sem ela, restam 1.875 nós, e 1.684 deles formam um só componente. A modularidade fica acima do modelo nulo de grau preservado (Q = 0,479; z = 7,84), mas os grupos do Louvain mudam entre sementes (ARI 0,37) e no bootstrap de posts (ARI 0,19). Por isso, o projeto não os trata como comunidades estáveis.
+
+**Limite:** não há gabarito para o corpus completo. O F1 deste README vale só para a amostra.
+
+### A página interativa
+
+A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+
+### Amostra de 50 posts
+
+Rede da rodada de referência da avaliação: 198 triplas de 46 posts, 181 nós e 178 pares. A persona é sujeito de 54% das triplas (43% no SVO). Sem a persona, os grupos do Louvain se repetem entre sementes e no bootstrap de posts, mas não superam o modelo nulo de grau preservado (z = 1,46 no SVO + LLM e −0,07 no SVO, abaixo de 2): nas duas versões a rede é uma estrela com pequenos componentes.
 
 A densidade (arestas ÷ arestas possíveis) é calculada no notebook 03, mas não é usada na comparação: numa rede esparsa ela cai com o número de nós (0,0060 no SVO e 0,0055 no SVO + LLM, que tem mais arestas) e não diz nada sobre a estrela. A forma aparece nos componentes: sem a persona, a rede se parte em 28 componentes nas duas versões, o maior com 31 nós (SVO) e 30 (SVO + LLM).
 
 ![Rede narrativa: nós de maior grau ponderado](imagens/rede_narrativa.png)
 
 <details>
-<summary>Rede completa (181 nós)</summary>
+<summary>Todos os 181 nós da amostra</summary>
 
-![Rede narrativa completa](imagens/rede_completa.png)
+![Todos os nós da amostra](imagens/rede_completa.png)
 
 </details>
 
@@ -157,10 +184,12 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
    etapas:
      extracao_llm: true            # false = a rede usa só as triplas do SVO
    ```
-   Os resultados deste README são os da rodada de referência em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259` (SVO) e `..._llm_20261126_233110` (SVO + LLM).
-4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A primeira recaptura roda no Qwen, nesta máquina ([Modelo local da recaptura](#modelo-local-da-recaptura)). Nos 50 posts, a configuração padrão pede 446 respostas à API, cerca de 9 por post; a rodada publicada fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina** no juiz, no corretor e na segunda recaptura.
+   Com `n_posts: null`, roda o corpus completo.
+
+   Estão versionadas a extração SVO da amostra, em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259`, e as triplas finais do corpus completo, em `..._all_20261227_012328_llm_20261228_190041`. A saída SVO + LLM da amostra, que é a rodada de referência da avaliação, está no [histórico do repositório](https://github.com/douglasfragoso/network-science-ppgec/tree/ffbf008/02-analise-narrativa/data/output/raquellyra_50_20261126_232259_llm_20261126_233110).
+4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A primeira recaptura roda no Qwen, nesta máquina ([Modelo local da recaptura](#modelo-local-da-recaptura)). Nos 50 posts, a configuração padrão pede 446 respostas à API, cerca de 9 por post; a rodada de referência fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina** no juiz, no corretor e na segunda recaptura.
 5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO.
-6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. Compara a versão publicada com a configuração padrão, com o juiz do Qwen ligado e desligado. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
+6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. Compara a rodada de referência com a configuração padrão, com o juiz do Qwen ligado e desligado. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
 
 Testes: `cd 02-analise-narrativa && ../.venv/Scripts/python -m pytest tests -q`.
 
@@ -181,10 +210,11 @@ Projeção para o corpus completo da Raquel Lyra (2.617 posts), a partir dos 45 
 | Recall | 90,0 | 90,5 | 88,3 | 86,6 |
 | **F1 auditado** (IC 95%) | **92,5** | 90,9 | **89,9** (86,9–92,6) | 85,7 (81,3–89,6) |
 
+- **Medido no corpus completo** (28/12/2026, configuração padrão): 22.827 consultas pagas, cerca de 4,2 h de Gemma e **US$ 16,38**, calculados pelos tokens de cada resposta. Nenhuma resposta veio vazia.
 - **Quem poupa:** a maior parte da economia vem dos cortes (`fila_exige_nome`, `verbos_fora_da_fila`, `corretor_ignora_motivos` e o juiz fora das recapturas). O Qwen tira da nuvem a primeira recaptura, mas o juiz passa a ler as triplas dele.
-- **Quanto se perde:** contra a rodada publicada, o padrão perde 2,3 pontos de F1 (IC 95% 0,2 a 4,7). Desligar o juiz do Qwen custa mais 4,2 (1,6 a 7,2).
+- **Quanto se perde:** contra a rodada de referência, o padrão perde 2,3 pontos de F1 (IC 95% 0,2 a 4,7). Desligar o juiz do Qwen custa mais 4,2 (1,6 a 7,2).
 - **Triplas sem veredito:** 5 no padrão e 9 sem o juiz do Qwen, contadas como erro.
-- **92,3 e 92,5:** a rodada publicada tem F1 de 92,3 nos 47 posts e também nestes 45. O 92,5 é a mesma configuração refeita com o código atual, que extrai triplas um pouco diferentes.
+- **92,3 e 92,5:** a rodada de referência tem F1 de 92,3 nos 47 posts e também nestes 45. O 92,5 é a mesma configuração refeita com o código atual, que extrai triplas um pouco diferentes.
 - **De onde vem o custo:** preço do [Gemma 4 31B no Ollama](https://ollama.com/library/gemma4:31b-cloud) em 26/12/2026, US$ 0,14 por milhão de tokens de entrada e US$ 0,40 de saída. É estimativa: os tokens vêm da média das consultas pagas, supõe-se que o raciocínio é cobrado como saída, e o desconto de cache do Ollama não entra. O tempo supõe 3 consultas simultâneas.
 - **Tempo do Qwen:** cerca de meia hora para as 7.800 frases do corpus completo, numa GPU de 4 GB, sem custo de API.
 
@@ -292,3 +322,7 @@ A rede ideal são as 201 relações do gabarito que passam pelos mesmos filtros 
 O F1 da rede sobe +35,0 pp com o LLM (IC 95% 27,7–43,0, bootstrap pareado por post): os intervalos das duas versões não se sobrepõem.
 
 **Limites.** Juízes e revisor são o mesmo modelo e a anotação de partida também é de LLM; a amostra não é cega; falta a conferência humana (planilha `revisao_gold.csv`, segundo anotador e concordância). Quatro das 10 relações incluídas são outra leitura de uma relação já anotada no mesmo post (`eu`/`nós` em levar café e titular patrimônio; `iniciativa`/`nós` em sensibilizar trade; `[agente implícito]`/`tibério césar` em prestar serviço), o que conta a mesma relação duas vezes no recall. `validacao_svo.csv` (saída do notebook 01) lista as triplas da amostra, passivas primeiro, para conferir `svo_correto` e `avp_correto`.
+
+## Uso de IA generativa
+
+Os autores assumem total responsabilidade pelo conteúdo e usaram Claude (Anthropic) para construir o código e redigir este README. Parte da extração das relações foi feita por modelos de linguagem (Qwen 2B ajustado e Gemma 4 31B), como descrito em [Pipeline](#pipeline), e pode haver erros.
