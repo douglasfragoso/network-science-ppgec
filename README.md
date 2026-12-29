@@ -148,6 +148,14 @@ ollama pull hf.co/douglas0531/qwen-2B-SVO-extractor
 ollama cp hf.co/douglas0531/qwen-2B-SVO-extractor svo-recaptura-qwen2b:v1
 ```
 
+O modelo não vai em nenhuma pasta do projeto: o Ollama o guarda na pasta dele, `~/.ollama/models` (no Windows, `C:\Users\<usuário>\.ollama\models`), ou na indicada pela variável `OLLAMA_MODELS`. O projeto o chama só pelo nome, definido em `recaptura_local`.
+
+Para instalar sem o `ollama pull`, baixe `recaptura-q8_0.gguf` e `Modelfile` do Hugging Face para uma mesma pasta, fora do repositório, e rode dentro dela:
+
+```bash
+ollama create svo-recaptura-qwen2b:v1 -f Modelfile
+```
+
 O notebook 00 confere se o modelo responde. Se o Ollama estiver fechado ou sem o modelo, a extração para com um aviso, em vez de trocar de modelo sozinha. Sem o modelo, use `recaptura_local: null`: a recaptura volta ao Gemma e passa a gastar API. As respostas da amostra de 50 posts estão no cache versionado, então ela roda mesmo sem o modelo.
 
 O modelo usa o próprio prompt, `configs/prompts/recaptura_local.md`, que é o texto do treino. Mudar esse texto exige treinar de novo.
@@ -179,7 +187,7 @@ A persona é sujeito de 55% das triplas da rede. Sem ela, restam 1.875 nós, e 1
 
 ### A página interativa
 
-A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar num nó mostra o que ele faz, o que sofre e as frases de todos os seus posts. Clicar numa aresta mostra os verbos do par, quantas frases diferentes o sustentam e as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e pode excluir meses avulsos (ex.: tudo menos jan/2024); os três se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar num nó mostra o que ele faz, o que sofre e as frases de todos os seus posts. Clicar numa aresta mostra os verbos do par, quantas frases diferentes o sustentam e as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. A lista de nós abre com os 20 de maior grau e cresce de 20 em 20. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12&fora=2024-10`.
 
 ### Amostra de 50 posts
 

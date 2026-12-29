@@ -129,6 +129,17 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   background: var(--surface); color: var(--ink); font: inherit; outline: none; transition: border-color .15s ease-out;
 }
 .periodo select:focus { border-color: var(--accent); }
+.excluir { margin-bottom: 10px; font-size: .84rem; color: var(--muted); }
+.excluir[hidden] { display: none; }
+.excluir summary { cursor: pointer; padding: 3px 0; transition: color .15s ease-out; }
+.excluir summary:hover { color: var(--ink); }
+.excluir .meses { display: grid; grid-template-columns: repeat(4, 1fr); }
+.excluir .ano { margin: 8px 0 2px; font: 400 12px var(--mono); color: var(--faint); }
+.excluir label { display: flex; align-items: center; gap: 7px; padding: 3px 2px; cursor: pointer; }
+.excluir label:hover { background: var(--surface); }
+.excluir input { margin: 0; accent-color: var(--accent); }
+.excluir label:has(:checked) { color: var(--ink); text-decoration: line-through; }
+.excluir label:has(:disabled) { opacity: .45; cursor: default; }
 .lista-verbos { list-style: none; margin: 8px 0 0; padding: 0; max-height: 168px; overflow-y: auto; }
 .lista-verbos label { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 3px 8px 3px 2px; font-size: .88rem; cursor: pointer; }
 .lista-verbos label:hover { background: var(--surface); }
@@ -188,6 +199,7 @@ h3 { margin: 18px 0 6px; font: 500 .76rem var(--mono); letter-spacing: .06em; te
   padding: 0 0 6px; border-bottom: 1px solid var(--border); }
 .catalogo-cab span:nth-child(2) { text-align: right; }
 .catalogo { list-style: none; margin: 0; padding: 0; }
+.catalogo-pe { display: flex; justify-content: space-between; gap: 12px; }
 .catalogo li { border-bottom: 1px solid var(--line); }
 .catalogo button { width: 100%; text-align: left; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px);
   font-size: .86rem; transition: background-color .15s ease-out, color .15s ease-out; }
@@ -271,6 +283,7 @@ div.vis-tooltip {
       <div class="filtros-cab"><h2 id="h-filtros">Filtros</h2><button type="button" id="limpar" disabled>Limpar</button></div>
       <fieldset id="filtros" disabled aria-labelledby="h-filtros">
         <div class="periodo" id="periodo"><label for="de">De</label><select id="de"></select><label for="ate">até</label><select id="ate"></select></div>
+        <details class="excluir" id="excluir"><summary id="excluir-titulo">Excluir meses</summary><div id="excluir-meses"></div></details>
         <div class="busca"><input id="busca-verbo" type="search" placeholder="Buscar verbo" aria-label="Buscar verbo pelo nome" autocomplete="off"></div>
         <ul class="lista-verbos" id="verbos" aria-label="Verbos"></ul>
         <p class="sem-resultado" id="sem-verbo" hidden>Nenhum verbo com esse nome no período.</p>
@@ -285,6 +298,7 @@ div.vis-tooltip {
       <div class="busca"><input id="busca" type="search" placeholder="Filtrar nós" aria-label="Filtrar nós pelo nome" autocomplete="off"></div>
       <div class="catalogo-cab" style="margin-top:14px"><span>Nó</span><span>Grau</span><span>Tendência</span></div>
       <ul class="catalogo" id="catalogo"></ul>
+      <div class="catalogo-pe"><button type="button" class="mais-itens" id="mais-nos" hidden></button><button type="button" class="mais-itens" id="recolher-nos" hidden>Recolher</button></div>
     </section>
   </aside>
 </main>
@@ -331,11 +345,11 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   const triplas = DADOS.edges.flatMap((e) => e.triplas.map(([verbo, post, data]) => ({ verbo, post, mes: data.slice(0, 7) })));
   const meses = [...new Set(triplas.map((t) => t.mes).filter(Boolean))].sort();
   const MES0 = meses[0] || "", MES1 = meses[meses.length - 1] || "";
-  const filtro = { verbos: new Set(), de: MES0, ate: MES1 };
+  const filtro = { verbos: new Set(), de: MES0, ate: MES1, fora: new Set() }; // fora = meses excluídos
   const temPeriodo = () => filtro.de !== MES0 || filtro.ate !== MES1;
-  const temFiltro = () => filtro.verbos.size > 0 || temPeriodo();
+  const temFiltro = () => filtro.verbos.size > 0 || temPeriodo() || filtro.fora.size > 0;
   // sem data, a tripla só fica de fora quando há período escolhido
-  const noPeriodo = (mes) => !temPeriodo() || (!!mes && mes >= filtro.de && mes <= filtro.ate);
+  const noPeriodo = (mes) => !filtro.fora.has(mes) && (!temPeriodo() || (!!mes && mes >= filtro.de && mes <= filtro.ate));
   const montar = (nodes, edges, numeros) => ({ nodes, edges, numeros,
     grauMin: Math.min(...nodes.map((n) => n.grau)), grauMax: Math.max(...nodes.map((n) => n.grau)), pesoMax: Math.max(...edges.map((e) => e.peso)),
     nosPorId: new Map(nodes.map((n) => [n.id, n])), arestasPorId: new Map(edges.map((e) => [e.id, e])),
@@ -650,12 +664,13 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
     if (sel) mostrarSelecao(mover && hash);
     if (hash) gravarHash();
   };
-  // o link guarda a seleção e os filtros: #no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12
+  // o link guarda a seleção e os filtros: #no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12&fora=2024-10
   const gravarHash = () => {
     const h = [];
     if (sel) h.push([sel.tipo, sel.id]);
     for (const v of filtro.verbos) h.push(["verbo", v]);
     if (temPeriodo()) h.push(["de", filtro.de], ["ate", filtro.ate]);
+    for (const m of [...filtro.fora].sort()) h.push(["fora", m]);
     if (GRANDE && mostrar !== DADOS.meta.nos_iniciais) h.push(["mostrar", $("#mostrar").value]);
     history.replaceState(null, "", h.length ? "#" + h.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&") : location.pathname + location.search);
   };
@@ -732,6 +747,7 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
     filtro.verbos = new Set(h.getAll("verbo").filter((v) => contagemTotal.has(v)));
     filtro.de = mes("de", MES0); filtro.ate = mes("ate", MES1);
     if (filtro.de > filtro.ate) filtro.ate = filtro.de;
+    filtro.fora = new Set(h.getAll("fora").filter((m) => meses.includes(m)));
     const antes = mostrar;
     if (GRANDE) {
       $("#mostrar").value = h.get("mostrar");
@@ -843,7 +859,7 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   // --- catálogo de nós
   const cat = $("#catalogo");
   const linhaNo = (n) => {
-    const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = n.id; b.dataset.busca = semAcento(rotulo(n.id));
+    const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = n.id;
     const mini = el("span", "mini"), i = el("i"); i.style.left = (100 * n.tend) + "%"; mini.append(i); mini.setAttribute("aria-label", `tendência agente ${fmt(n.tend, 2)}`);
     b.append(el("span", "n", rotulo(n.id)), el("span", "g", fmt(n.grau)), mini);
     b.onclick = () => selecionar({ tipo: "no", id: n.id }, { mover: true });
@@ -852,22 +868,46 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   const vazioBusca = el("p", "sem-resultado", "Nenhum nó com esse nome."); vazioBusca.hidden = true; cat.after(vazioBusca);
   const pintarMini = () => { for (const b of cat.querySelectorAll("button")) b.querySelector(".mini i").style.background = corTend(R.nosPorId.get(b.dataset.id).tend); };
   const marcarCatalogo = () => { for (const b of cat.querySelectorAll("button")) b.setAttribute("aria-current", String(!!sel && sel.tipo === "no" && b.dataset.id === sel.id)); };
+  // a lista abre com os 20 nós de maior grau e cresce de 20 em 20; a busca procura em todos os nós do recorte
+  const PASSO_NOS = 20;
+  let nosOrdenados = [], achados = [], visiveis = PASSO_NOS;
+  const desenharCatalogo = () => {
+    cat.replaceChildren(...achados.slice(0, visiveis).map(linhaNo));
+    pintarMini(); marcarCatalogo();
+    const restam = achados.length - visiveis;
+    $("#mais-nos").hidden = restam <= 0;
+    $("#mais-nos").textContent = `Mostrar mais ${Math.min(PASSO_NOS, restam)} de ${fmt(restam)} restantes`;
+    $("#recolher-nos").hidden = visiveis <= PASSO_NOS;
+  };
   const filtrarCatalogo = () => {
     const q = semAcento($("#busca").value);
-    let n = 0;
-    for (const li of cat.children) { const ok = !q || li.firstChild.dataset.busca.includes(q); li.hidden = !ok; n += ok; }
+    achados = q ? nosOrdenados.filter((n) => semAcento(rotulo(n.id)).includes(q)) : nosOrdenados;
+    visiveis = PASSO_NOS;
+    desenharCatalogo();
     vazioBusca.textContent = q ? "Nenhum nó com esse nome" + (temFiltro() ? " com esses filtros." : ".") : "Nenhum nó com esses filtros.";
-    vazioBusca.hidden = n > 0;
+    vazioBusca.hidden = achados.length > 0;
   };
   const montarCatalogo = () => {
-    cat.replaceChildren(...[...R.nodes].sort((a, b) => b.grau - a.grau || a.id.localeCompare(b.id, "pt-BR")).map(linhaNo));
-    pintarMini(); marcarCatalogo(); filtrarCatalogo();
+    nosOrdenados = [...R.nodes].sort((a, b) => b.grau - a.grau || a.id.localeCompare(b.id, "pt-BR"));
+    filtrarCatalogo();
+  };
+  $("#mais-nos").onclick = () => {
+    const antes = visiveis;
+    visiveis = Math.min(visiveis + PASSO_NOS, achados.length);
+    desenharCatalogo();
+    cat.children[antes].firstChild.focus({ preventScroll: true }); // o teclado segue do primeiro nó novo
+  };
+  $("#recolher-nos").onclick = () => {
+    visiveis = PASSO_NOS;
+    desenharCatalogo();
+    $("#h-nos").closest("section").scrollIntoView();
+    $("#mais-nos").focus({ preventScroll: true });
   };
   montarCatalogo();
   $("#busca").addEventListener("input", filtrarCatalogo);
   $("#busca").addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
-    const primeiro = [...cat.children].find((li) => !li.hidden);
+    const primeiro = cat.firstElementChild;
     if (primeiro) primeiro.firstChild.click();
   });
 
@@ -876,7 +916,16 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   for (const t of triplas) contagemTotal.set(t.verbo, (contagemTotal.get(t.verbo) || 0) + 1);
   const nomeMes = (m) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][m.slice(5) - 1] + "/" + m.slice(0, 4);
   for (const s of [$("#de"), $("#ate")]) s.append(...meses.map((m) => new Option(nomeMes(m), m)));
-  $("#periodo").hidden = meses.length < 2;
+  $("#periodo").hidden = $("#excluir").hidden = meses.length < 2;
+  for (const ano of new Set(meses.map((m) => m.slice(0, 4)))) {
+    const grade = el("div", "meses"); grade.setAttribute("role", "group"); grade.setAttribute("aria-label", "Excluir meses de " + ano);
+    for (const m of meses.filter((m) => m.startsWith(ano))) {
+      const l = el("label"), i = el("input"); i.type = "checkbox"; i.value = m; i.setAttribute("aria-label", "Excluir " + nomeMes(m));
+      i.onchange = () => { if (i.checked) filtro.fora.add(m); else filtro.fora.delete(m); montarFiltros(); aplicarFiltros(); };
+      l.append(i, el("span", null, nomeMes(m).slice(0, 3))); grade.append(l);
+    }
+    $("#excluir-meses").append(el("p", "ano", ano), grade);
+  }
   const buscarVerbo = () => {
     const q = semAcento($("#busca-verbo").value);
     let n = 0;
@@ -886,6 +935,8 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   // refeita quando o período muda: a contagem é a do período, e os verbos marcados vêm primeiro
   const montarFiltros = () => {
     $("#de").value = filtro.de; $("#ate").value = filtro.ate;
+    for (const i of $("#excluir-meses").querySelectorAll("input")) { i.checked = filtro.fora.has(i.value); i.disabled = i.value < filtro.de || i.value > filtro.ate; }
+    $("#excluir-titulo").textContent = "Excluir meses" + (filtro.fora.size ? ` · ${filtro.fora.size}` : "");
     const conta = new Map([...filtro.verbos].map((v) => [v, 0]));
     for (const t of triplas) if (noPeriodo(t.mes)) conta.set(t.verbo, (conta.get(t.verbo) || 0) + 1);
     const marcado = (v) => filtro.verbos.has(v);
@@ -901,7 +952,7 @@ const DADOS = {"meta": {"rodada": "raquellyra_all_20261227_012328_llm_20261228_1
   // se um limite passar do outro, o outro acompanha
   $("#de").onchange = () => { filtro.de = $("#de").value; if (filtro.ate < filtro.de) filtro.ate = filtro.de; montarFiltros(); aplicarFiltros(); };
   $("#ate").onchange = () => { filtro.ate = $("#ate").value; if (filtro.de > filtro.ate) filtro.de = filtro.ate; montarFiltros(); aplicarFiltros(); };
-  $("#limpar").onclick = () => { filtro.verbos.clear(); filtro.de = MES0; filtro.ate = MES1; $("#busca-verbo").value = ""; montarFiltros(); aplicarFiltros(); };
+  $("#limpar").onclick = () => { filtro.verbos.clear(); filtro.fora.clear(); filtro.de = MES0; filtro.ate = MES1; $("#busca-verbo").value = ""; montarFiltros(); aplicarFiltros(); };
   $("#busca-verbo").addEventListener("input", buscarVerbo);
   $("#busca-verbo").addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
