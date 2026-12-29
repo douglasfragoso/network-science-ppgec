@@ -158,8 +158,7 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     assert longo == "x" * 400  # a frase vai inteira: a pagina e que abrevia
     persona = next(n for n in dados["nodes"] if n["id"] == "persona:raquellyra")
     assert persona["saida"] == 3 and persona["entrada"] == 0
-    assert dados["meta"] | {"rodada": None} == {"rodada": None, "seed": 42, "nos": 4, "pares": 2,
-                                                "triplas": 4, "posts": 3}
+    assert dados["meta"] == {"seed": 42, "nos": 4, "pares": 2, "triplas": 4, "posts": 3}
     html = destino.read_text(encoding="utf-8")
     assert "reformar" in html and "persona:raquellyra" in html and "Entreguei a escola." in html
     # o vis-network vai embutido: abre sem internet

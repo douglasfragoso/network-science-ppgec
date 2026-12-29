@@ -20,7 +20,8 @@ uso: python pipeline_llm.py (--entrada <pasta> | --conjunto amostra_rede) --said
 
 Sem opcoes roda a configuracao de ``params.yaml`` (``extracao_llm``): ``modo`` (``nuvem`` ou ``local``) e
 ``modelo`` valem para todas as etapas; ``extrator``/``juiz`` (ou as opcoes) trocam o modelo de uma etapa. ``--prompts`` e a pasta com
-``recaptura.md``, ``juiz.md`` e ``corretor.md``. ``--reusar-recaptura`` pula a recaptura e julga de
+``recaptura.md``, ``juiz.md`` e ``corretor.md`` (o ``recaptura_local.md`` e fixo: e o texto do treino do modelo
+local). ``--reusar-recaptura`` pula a recaptura e julga de
 novo uma ja feita (para iterar so no juiz). Respostas do LLM ficam em ``<saida>/cache_ollama.jsonl``:
 rodar de novo o mesmo comando retoma de onde parou.
 Saidas: triplas_finais.csv (cada tripla com origem, sentenca_id, veredito do juiz, casa com o gold),
@@ -126,7 +127,6 @@ def ler_argumentos(argv=None):
     a = ap.parse_args(argv)
     if not a.testar_modelo and not a.saida:
         ap.error("--saida e obrigatorio")
-    # padroes de params.extracao_llm: ajustes + A4
     a.ajustes = a.ajustes or bool(CFG.get("ajustes", False))
     a.ajuste_no_longo = a.ajuste_no_longo or bool(CFG.get("ajuste_no_longo", False))
     a.corretor = a.corretor or bool(CFG.get("corretor", False))
@@ -234,7 +234,7 @@ def etapa_juiz(e):
                      if e["tem_gold"] else False)
     e["sem_correcao"] = todas[todas["juiz_aprova"].astype(bool)]
     e["todas"] = todas
-    rc.completar_metadados(todas, e["posts"]).to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")   # salvo antes do corretor
+    rc.completar_metadados(todas, e["posts"]).to_csv(e["saida"] / "triplas_julgadas.csv", index=False, encoding="utf-8")
     return e
 
 

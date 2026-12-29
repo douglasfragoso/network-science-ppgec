@@ -394,8 +394,7 @@ def _julgar_corrigidas(juiz, a_julgar: list, bloco_juiz: dict, ja: set) -> list:
 
 
 # ---------------------------------------------------------------- regras de ajuste da captura
-# Camada da extracao LLM aplicada as triplas do extrator E da recaptura antes do juiz. Nao muda as
-# regras de extracao do svo_utils.
+# Valem para as triplas do extrator e da recaptura, antes do juiz.
 
 PRONOMES_AJUSTE = {"te": "você", "ti": "você", "tu": "você", "contigo": "você", "me": "eu", "mim": "eu",
                    "comigo": "eu", "nos": "nós", "conosco": "nós"}
@@ -425,8 +424,6 @@ def _infinitivo_do_participio(verbo: str, vocab) -> str:
 
 
 def _ajustar_no(no: str, nlp, no_longo: bool = False) -> str:
-    import re
-
     n = no.strip()
     if n in PRONOMES_AJUSTE:                                     # A1
         return PRONOMES_AJUSTE[n]

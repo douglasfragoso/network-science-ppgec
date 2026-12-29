@@ -1,128 +1,123 @@
-# === 02-analise-narrativa — MVP SVO + rede ===
-# Caminhos sao relativos a pasta notebooks/.
+# Analise narrativa: extracao SVO, extracao com LLM, rede e avaliacao.
+# Os caminhos de `corpus` sao relativos a notebooks/; os outros, a 02-analise-narrativa/.
 
 spacy:
-  model: pt_core_news_lg        # obrigatorio o _lg: o _sm erra dependencias demais
+  model: pt_core_news_lg        # o _sm erra dependencias demais
 
 corpus:
-  preprocessing_output: ../../01-preprocessing/data/output/instagram   # resolve a subpasta mais recente
-  fallback: ../data/input/corpus_limpo.csv                              # se nao houver saida do 01
+  preprocessing_output: ../../01-preprocessing/data/output/instagram   # usa a subpasta mais recente
+  fallback: ../data/input/corpus_limpo.csv   # sem saida do pre-processamento
   text_column: message
   id_column: post_id
 
-# Selecao do que entra na extracao SVO
 amostra:
-  governadores: [Raquel Lyra]   # lista de nomes (coluna `governador`), ou a string `all`
-  n_posts: 50                   # null = todos os posts dos governadores escolhidos
+  governadores: [Raquel Lyra]   # lista de nomes ou `all`
+  n_posts: 50                   # null = todos os posts
+  por_governador: false         # true = n_posts de cada governador; false = n_posts no total
   seed: 42
 
-# Etapas do metodo: SVO (notebook 01) sempre; a extracao LLM e uma etapa que se liga ou desliga
 etapas:
-  extracao_llm: true   # true = o notebook 02 chama o LLM (recaptura, juiz, corretor) e a rede (03) usa as triplas dele;
-                       # false = o 02 nao chama nada e a rede usa as triplas do SVO
+  extracao_llm: true            # false = nao chama LLM, e a rede usa as triplas do SVO
 
 grafo:
-  # formas que o lematizador nao reduziu ao infinitivo; a troca vale so para a rede
+  # verbos que o lematizador nao levou ao infinitivo; a troca vale so para a rede
   lemas_corrigidos: {quer: querer, dare: dar, demos: dar, compr: comprar, falor: falar, comandanda: comandar,
                      reforcei: reforçar, lançávamos: lançar, une: unir, designei: designar, reconstruímor: reconstruir,
                      reconstruímos: reconstruir, sextuplicamos: sextuplicar, conduz: conduzir, dividi: dividir,
                      receba: receber, levei: levar}
-  min_frequencia: 1             # peso minimo da aresta agregada (subir quando o corpus crescer)
-  min_posts_distintos: 1        # ao escalar, exigir evidencias em posts diferentes
-  min_frases_distintas: 1       # ao escalar, evitar que um texto repetido sustente sozinho a aresta
-  excluir_autolacos_persona: true  # remove laços de persona causados por reflexivos/parser; triplas brutas ficam
-  top_n_nos: 30                 # nos na figura principal, por grau ponderado
-  ego_max_nos: 40               # corte da ego-network (centro, vizinhos diretos, depois 2 saltos); a figura completa não corta
-  excluir_objeto_via_fallback: true   # objeto vindo de obliquo sem regencia
-  excluir_duplicidade: true           # verbo com 2+ sujeitos ou objetos no parser (ambiguo); nao remove tripla repetida
-  excluir_no_generico: true          # no sem referente: que, quem, o, isso, bora, simbora
-  excluir_locucao_verbal: true          # fazer parte, dar início, ter pressa...: o guia manda não anotar
-  excluir_sujeito_oculto: false      # true = tira da rede as triplas com sujeito oculto (eu/nós inferidos da 1a pessoa)
-  excluir_no_temporal: true          # remove unidades de calendário isoladas e anos de quatro dígitos da rede
-  excluir_no_nao_entidade: true      # remove quantidade/medida (24h, 4,5, km, %) e palavras funcionais (um, cada, de o); só a rede, o F1 não muda
-  unificar_persona: true             # normaliza 1a pessoa e aliases explícitos por governador
+  min_frequencia: 1             # triplas por par; subir em corpus grande
+  min_posts_distintos: 1        # posts diferentes por par
+  min_frases_distintas: 1       # frases diferentes por par; subir evita aresta feita so de texto copiado
+  excluir_autolacos_persona: true  # persona agindo sobre ela mesma
+  top_n_nos: 30                 # nos na figura principal
+  ego_max_nos: 40               # nos na figura da ego-network
+  excluir_objeto_via_fallback: true   # objeto tirado de obliquo sem regencia
+  excluir_duplicidade: true           # verbo com 2+ sujeitos ou objetos no parser; nao remove tripla repetida
+  excluir_no_generico: true          # que, quem, o, isso, bora, simbora
+  excluir_locucao_verbal: true  # fazer parte, dar início, ter pressa
+  excluir_sujeito_oculto: false      # true = tira eu/nós inferidos da 1a pessoa
+  excluir_no_temporal: true          # hoje, ano, 2024
+  excluir_no_nao_entidade: true      # 24h, km, %, cada
+  unificar_persona: true             # eu, nós, a gente e os aliases abaixo viram um nó
   aliases_persona:
     "Raquel Lyra": ["Raquel Lyra", "Raquel"]
-  comunidades:                       # Louvain sem persona, nulo de grau, Radicchi
+  comunidades:                       # Louvain, sem a persona
     semente: 42
     n_sementes: 20
     n_nulos: 1000
     trocas_por_aresta: 10
     n_bootstrap: 200
-    z_minimo: 2                      # criterios de estrutura alem da estrela
+    z_minimo: 2                      # os tres minimos definem se ha estrutura alem da estrela
     ari_sementes_minimo: 0.8
     ari_bootstrap_minimo: 0.5
   pagina:                            # rede_interativa.html
-    limite_layout_navegador: 500     # ate esse numero de nos, o navegador posiciona a rede; acima, as posicoes vao prontas
-    nos_iniciais: 150                # so acima do limite: nos (por grau ponderado) mostrados ao abrir
+    titulo: null                     # nome na aba e no cabecalho; null = nome da pasta
+    limite_layout_navegador: 500     # acima disso, as posicoes dos nos vao prontas no arquivo
+    nos_iniciais: 150                # acima do limite, quantos nos aparecem ao abrir
   figura:
     largura: 14
     altura: 10
     dpi: 150
 
-
-# Avaliacao (notebook 04_avaliacao): gabarito em data/gabaritos/<conjunto>/{posts,gold}.csv
+# Notebook 04; gabarito em data/gabaritos/<conjunto>/
 avaliacao:
   conjuntos: [amostra_rede]
-  # Flags que a rede descarta por padrão (grafo.excluir_*); a avaliação também mede essa visão.
+  # triplas com estas flags ficam fora da medida, como na rede
   flags_da_rede: [objeto_via_fallback, sujeitos_multiplos, objetos_multiplos, no_generico_sujeito, no_generico_objeto, locucao_verbal]
-  # No generico que a AVALIACAO conta: `quem` (relativa livre)
-  # continua fora da rede final (grafo.excluir_no_generico), mas o gold o anota e a medida o conta.
-  nos_genericos_contados: [quem]
-  gold_arquivo: gold.csv              # gabarito auditado
-  equivalencias:
+  nos_genericos_contados: [quem]      # sai da rede, mas o gabarito anota e a medida conta
+  gold_arquivo: gold.csv
+  equivalencias:                      # pares que contam como iguais no pareamento
     - {campo: objeto, extraida: "r$", gold: ["mil", "milhão", "bilhão"], criterio: estrito, motivo: "valor em reais: o parser ancora no simbolo R$"}
     - {campo: sujeito, extraida: "ela", gold: "indústria", criterio: estrito, post_id: "18062413153711016", motivo: "pronome resolvido para o antecedente na mesma frase"}
     - {campo: sujeito, extraida: "morar bem", gold: "programa", criterio: generoso, post_id: "18092848234864784", motivo: "nome proprio do programa x termo generico"}
 
-# Extracao LLM (notebook 02 e pipeline_llm.py)
+# Notebook 02 e pipeline_llm.py
 extracao_llm:
-  modo: nuvem                        # nuvem (API do Ollama, chave em OLLAMA_API_KEY) ou local (daemon do Ollama)
-  modelo: gemma4:31b@think           # vale para todas as etapas, menos a de recaptura_local; @think liga o raciocinio, sem sufixo vai desligado
-  extrator: null                     # null = modo:modelo; ou uma especificacao so para recaptura e corretor
-  juiz: null                         # null = modo:modelo
-  recaptura_local: ollama:svo-recaptura-qwen2b:v1   # 1a recaptura no Qwen 2B treinado, no Ollama desta maquina, sem gasto de API; null = extrator
-  think: null                        # o raciocinio vai no sufixo @ de cada modelo
-  prompts: configs/prompts           # recaptura.md, juiz.md, corretor.md
+  modo: nuvem                        # nuvem = API paga do Ollama (chave em OLLAMA_API_KEY) | local = Ollama desta maquina
+  modelo: gemma4:31b@think           # todas as etapas, menos a recaptura_local; @think liga o raciocinio
+  extrator: null                     # outro modelo so para recaptura e corretor (ex.: nuvem:gemma4:31b@think); null = modo:modelo
+  juiz: null                         # outro modelo so para o juiz; null = modo:modelo
+  recaptura_local: ollama:svo-recaptura-qwen2b:v1   # 1a recaptura nesta maquina, sem gasto de API; null = tambem no Gemma
+  think: null                        # null = vale o sufixo @ de cada modelo
+  prompts: configs/prompts           # recaptura.md, juiz.md e corretor.md; o recaptura_local.md e fixo
   corretor: true
-  segunda_recaptura: true            # verbo-alvo ainda sem tripla aprovada volta uma vez a recaptura, com o motivo do juiz
-  chamadas_em_paralelo: 3           # limite de chamadas simultaneas do plano da nuvem (avulso: 3); local: 1
-  fila_inclui_verbos_com_tripla: false   # true = verbos que ja tem tripla tambem voltam ao LLM
-  formas_verbais:                    # forma verbal que o spaCy le como substantivo/nome/adjetivo -> lema (vira alvo da fila)
+  segunda_recaptura: true            # verbo ainda sem tripla aprovada volta uma vez, com o motivo do juiz
+  chamadas_em_paralelo: 3           # limite do plano do Ollama (avulso: 3); local: 1
+  fila_inclui_verbos_com_tripla: false   # true = verbo que ja tem tripla tambem vai ao LLM
+  formas_verbais:                    # verbo que o spaCy le como nome -> infinitivo
     desejo: desejar
     desejamos: desejar
     conhece: conhecer
     conheça: conhecer
     conheçam: conhecer
     titular: titular
-  # Menos chamadas: cada corte e uma opcao; com as listas vazias e o valor contrario nas outras, nada e cortado.
-  fila_exige_nome: true              # sentenca sem substantivo, nome, pronome ou numeral nao vai a recaptura
-  verbos_fora_da_fila: [ser, estar, ficar, parecer, permanecer, tornar, virar, ir, vir, acontecer, poder, dever]   # sentenca so com estes verbos-alvo nao vai a recaptura
-  # O juiz sempre le as triplas do SVO. Cada opcao abaixo diz se ele le tambem as outras; false = entram so com as regras.
-  # Consultas e F1 auditado nos 45 posts da medida, com o Qwen na 1a recaptura.
-  juiz_na_recaptura: true            # triplas da 1a recaptura: true = 419 consultas a API, F1 89,9; false = 304, F1 85,7
-  juiz_na_segunda_recaptura: false   # triplas da 2a recaptura
-  conferir_corrigidas: false         # triplas do corretor; true = ate 2 rodadas de corretor e juiz
-  corretor_ignora_motivos:           # regex no motivo do juiz: tripla sem conserto nao vai ao corretor
+  # Cortes de chamadas; para desligar: false e listas vazias.
+  fila_exige_nome: true              # sentenca sem nome, pronome ou numeral nao vai a recaptura
+  verbos_fora_da_fila: [ser, estar, ficar, parecer, permanecer, tornar, virar, ir, vir, acontecer, poder, dever]   # sentenca so com estes verbos nao vai a recaptura
+  # O juiz sempre le as triplas do SVO; estas opcoes dizem o que mais ele le. false = entram sem juiz.
+  juiz_na_recaptura: true            # 1a recaptura. Nos 45 posts da medida: true = 419 consultas, F1 89,9; false = 304, F1 85,7
+  juiz_na_segunda_recaptura: false   # 2a recaptura
+  conferir_corrigidas: false         # corrigidas; true = ate 2 rodadas de corretor e juiz
+  corretor_ignora_motivos:           # regex no motivo do juiz: estas nao tem conserto
     - 'locução'
     - 'bordão'
     - 'expressão fixa'
     - 'trecho é .*(crédito|legenda|descrição)'
     - 'comentário genérico'
     - 'é de (ligação|transformação)'
-  ajustes: true
-  ajuste_no_longo: true
-  n_boot: 2000
-  notebook_extracao:                 # notebooks/02_extracao_llm.ipynb: amostra do notebook 01, sem gabarito
-    entrada: null                    # null = saida mais recente do notebook 01 (triplets.csv + posts.csv)
-    permitir_chamadas: true          # ~10 chamadas por post; rodar de novo a mesma amostra reaproveita o cache
-    cache_inicial: data/gabaritos/amostra_rede/cache_ollama.jsonl   # respostas ja obtidas, somadas as da ultima rodada da mesma amostra; null = so estas
-  notebook_avaliacao:                # notebooks/04_avaliacao.ipynb, secao da extracao LLM nos gabaritos
+  ajustes: true                      # regras de codigo depois do LLM (extracao.ajustar_captura)
+  ajuste_no_longo: true              # no de "tipo + nome proprio" vira o nucleo
+  n_boot: 2000                       # reamostragens do IC 95%
+  notebook_extracao:                 # notebook 02
+    entrada: null                    # null = saida mais recente do notebook 01
+    permitir_chamadas: true          # cerca de 9 consultas pagas por post; false = so o cache
+    cache_inicial: data/gabaritos/amostra_rede/cache_ollama.jsonl   # soma as da ultima rodada da mesma amostra
+  notebook_avaliacao:                # notebook 04
     conjunto: amostra_rede
-    triplas: data/gabaritos/amostra_rede/triplas_svo.csv   # null = ultima avaliacao do SVO (notebook 04)
-    cache_inicial: data/gabaritos/amostra_rede/cache_ollama.jsonl   # respostas ja obtidas nesta amostra
-    permitir_chamadas: false         # false: chaves invalidas no subprocesso -> so o cache, sem gastar cota
-  # Posts excluidos da medida: os usados como exemplo nos prompts e os que ficam fora por outro motivo.
+    triplas: data/gabaritos/amostra_rede/triplas_svo.csv   # null = ultima avaliacao do SVO
+    cache_inicial: data/gabaritos/amostra_rede/cache_ollama.jsonl
+    permitir_chamadas: false         # false = so o cache, sem gasto
+  # fora da medida: entre eles, os usados como exemplo nos prompts
   posts_fora_da_medida: ["17864000403451949", "17963385602713214", "17954058818367234", "17966236115300287", "17998248853988317", "18035600114185410"]
 
 seed: 42

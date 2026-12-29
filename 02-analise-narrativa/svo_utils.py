@@ -163,15 +163,9 @@ def _conjuntos_coordenados(token) -> List:
 
 
 def _grupo_coordenado(token) -> List:
-    """O grupo coordenado inteiro (todos os membros, dep_='conj' entre si)
-    que `token` integra, independente de qual membro `token` e -- sobe ate
-    a raiz da cadeia de coordenacao antes de expandir com
-    _conjuntos_coordenados.
+    """Todos os membros da coordenacao (dep_='conj') de que `token` faz parte.
 
-    Necessario porque `token` pode ser o segundo (ou terceiro...) membro de
-    uma coordenacao (dep_='conj'), nao so o primeiro/raiz; sem subir ate a
-    raiz primeiro, _conjuntos_coordenados(token) so enxergaria conjuntos
-    encadeados *depois* de `token`, perdendo os que vem antes dele no texto.
+    Sobe ate a raiz da cadeia antes de expandir: a partir de um membro do meio, os anteriores se perderiam.
     """
     raiz = token
     while raiz.dep_ == "conj":
@@ -180,25 +174,12 @@ def _grupo_coordenado(token) -> List:
 
 
 def _sob_coordenacao_irma(t, token) -> bool:
-    """True se `t` pertence a um conjunto coordenado (dep_='conj') irmao de
-    `token` -- ou seja, coordenado com o proprio `token`, nao um modificador
-    coordenado dentro da propria frase de `token` (ex.: 'eficiente e
-    transparente' em 'o governo eficiente e transparente' NAO deve ser
-    excluido -- e coordenacao de adjetivos modificando 'governo', nao
-    coordenacao de 'governo' com outra entidade).
+    """True se `t` esta num conjunto coordenado com o proprio `token`.
 
-    Sem isso, expandir_frase_nominal de um item coordenado ('governo' em 'o
-    governo e a prefeitura') engoliria os demais no mesmo sintagma; e a
-    versao ingenua (que so verificava dep_='conj' em qualquer ancestral,
-    sem checar se esse ancestral e de fato irmao de `token`) truncava
-    incorretamente coordenacoes aninhadas dentro do proprio sintagma de
-    `token`, como a de adjetivos acima.
+    'o governo e a prefeitura': 'prefeitura' e irma de 'governo' e fica fora do sintagma dele.
+    'o governo eficiente e transparente': 'transparente' modifica 'governo' e continua dentro.
     """
-    # Usa t.i (indice do token no doc) para membros, nao id()/is: spaCy pode
-    # devolver um objeto Token novo a cada acesso a .head/.children mesmo
-    # quando se refere ao mesmo token do doc (== funciona por indice, id()
-    # nao: dois acessos ao mesmo filho via
-    # token.children tem id() diferente, embora comparem iguais com ==).
+    # Compara por indice (t.i): o spaCy pode criar um objeto Token novo a cada acesso.
     irmaos = {m.i for m in _grupo_coordenado(token) if m != token}
     if not irmaos:
         return False
@@ -245,24 +226,10 @@ def detectar_entidade_nomeada(token, doc) -> str:
 
 
 def _resolver_pronome_relativo(token):
-    """Se `token` for o pronome relativo 'que' regendo uma oracao subordinada
-    cujo antecedente e nominal, retorna o token do antecedente; caso
-    contrario, retorna o proprio `token` inalterado.
+    """Troca o relativo 'que' pelo antecedente nominal ('o programa que oferece bolsas' -> 'programa').
 
-    Cobre o caso dominante do corpus: 'que' como nsubj/obj do verbo de uma
-    acl:relcl, cujo head e o substantivo antecedente (ex.: 'o programa que
-    oferece bolsas' -> token 'que' resolve para 'programa'). Sem isso, 'que'
-    vira o no de maior grau da rede -- artefato do parser, nao uma entidade
-    da narrativa.
-
-    Exige que o antecedente resolvido (verbo.head) seja NOUN/PROPN/PRON:
-    sem essa guarda de POS,
-    DEPS_CLAUSULA inclui 'advcl' (nao e oracao relativa) e mesmo sob
-    'acl:relcl' o head pode ser outro VERBO (ex.: particípio de uma
-    passiva perifrastica, 'esta sendo marcada'), nao o substantivo
-    antecedente -- 'que' resolvia para um lema de verbo, pior que o 'que'
-    generico porque parece uma entidade valida sem ser. Quando a guarda
-    barra a resolucao, 'que' permanece nao-resolvido (limitacao conhecida).
+    Outro token volta inalterado. O antecedente tem de ser NOUN, PROPN ou PRON: em alguns parses o head da
+    relativa e outro verbo, e o no viraria um lema de verbo. Nesse caso, 'que' fica sem resolver.
     """
     if token.lemma_.lower() != "que":
         return token
@@ -312,19 +279,7 @@ def locucao_verbal(verbo: str, objeto_no: str) -> bool:
 
 
 def no_generico(no: str) -> bool:
-    """True se `no` (ja passado por no_da_entidade) e um dos nos de baixa
-    informacao conhecidos -- nunca representa um ator especifico da
-    narrativa, so um artefato sintatico ou uma referencia anaforica sem
-    antecedente resolvivel numa unica sentenca. Ver NOS_GENERICOS_CONHECIDOS
-    para o criterio de inclusao nesta lista.
-
-    Nao alterar a guarda de
-    POS de _resolver_pronome_relativo para excluir PRON -- isso so
-    devolveria o problema para "que" (ja coberto acima) sem eliminar o
-    mecanismo irmao, em que "o"/"isso" aparecem como sujeito/objeto literal
-    sem nenhuma resolucao de pronome relativo envolvida. Estender esta
-    lista neutraliza os dois mecanismos com uma linha cada.
-    """
+    """True se `no` esta em NOS_GENERICOS_CONHECIDOS: nao representa um ator especifico."""
     return no in NOS_GENERICOS_CONHECIDOS
 
 

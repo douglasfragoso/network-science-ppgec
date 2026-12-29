@@ -207,16 +207,13 @@ def limpar_texto(
     hashtag_handling: str = "extract",
     quebra_de_linha: str = "espaco",
 ) -> str:
-    """Limpeza do texto voltada ao dependency parser (spaCy).
+    """Limpeza do texto voltada ao dependency parser (spaCy). Preserva URLs e @mentions.
 
-    Preserva URLs e @mentions. Ordem: entidades HTML, hashtags, emoji,
-    [fronteira de quebra de linha], alongamento de letras 3+ -> 1 e !/? repetidos -> 1,
-    espaços múltiplos e quebras de linha -> 1 espaço.
+    Ordem: entidades HTML, hashtags, emoji, [fronteira de quebra de linha], alongamento de letras 3+ -> 1 e
+    !/? repetidos -> 1, espaços múltiplos e quebras de linha -> 1 espaço.
 
-    ``quebra_de_linha="espaco"`` reproduz a limpeza anterior byte a byte.
-    ``"fronteira"`` tira hashtags sem colapsar as quebras e marca as fronteiras
-    depois do emoji, para que linhas terminadas em emoji ou hashtag também
-    ganhem ponto.
+    ``quebra_de_linha``: ``"espaco"`` troca a quebra por espaço; ``"fronteira"`` põe ponto entre linhas sem
+    pontuação final, inclusive as terminadas em emoji ou hashtag.
     """
     if quebra_de_linha not in MODOS_QUEBRA_DE_LINHA:
         raise ValueError(

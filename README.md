@@ -54,9 +54,11 @@ As regras de erro do parser são aplicadas antes do LLM para escolher onde ele r
 | Extração SVO | `02-analise-narrativa/notebooks/01_extracao_svo.ipynb` (`svo_utils.py`) | corpus limpo → `triplets.csv`, `posts.csv`, `narrativas_agregadas.csv`, `validacao_svo.csv` |
 | Extração LLM (liga/desliga) | `notebooks/02_extracao_llm.ipynb` (`pipeline_llm.py`, `extracao.py`, `llm_cliente.py`) | `triplets.csv` → `triplets_llm.csv`, `triplas_julgadas.csv`, `correcoes.csv`, `resultado.json`, cache das respostas |
 | Rede | `notebooks/03_rede_narrativa.ipynb` (`rede_utils.py`) | triplas → `metricas_nos.csv`, `rede_narrativa.png`, `rede_narrativa_completa.png`, `rede_ego_*.png`, `rede.graphml`, `rede_interativa.html` |
-| Avaliação | `notebooks/04_avaliacao.ipynb` (`avaliacao_svo.py`) | triplas × gabarito → resumo, detalhe e causas de erro |
+| Avaliação | `notebooks/04_avaliacao.ipynb` (`avaliacao_svo.py`; `avaliacao_auditada.py` calcula o F1 divulgado) | triplas × gabarito → resumo, detalhe e causas de erro |
 
 ### O que é capturado e o que o filtro faz
+
+Os números desta seção são da amostra de 50 posts. "SVO + LLM" é a rodada de referência da avaliação, com o Gemma em todas as etapas.
 
 As regras da rede são aplicadas em duas etapas, com as mesmas flags nas duas versões:
 
@@ -94,6 +96,46 @@ Ficam em `extracao_llm`, no `params.yaml`:
 A tripla que entra sem juiz fica marcada com `juiz_resposta = sem juiz`.
 
 **A rodada de referência da avaliação, com F1 de 92,3%, usa o Gemma em todas as etapas, o juiz em todas as triplas e nenhum corte** (`recaptura_local: null`, as três opções do juiz em `true`, `fila_exige_nome: false` e as duas listas vazias). São dela os números da [rede da amostra](#amostra-de-50-posts) e da [validação](#validação). A rede do corpus completo usa a configuração padrão da tabela acima.
+
+### O prompt de cada recaptura
+
+| Configuração | 1ª recaptura | 2ª recaptura |
+|---|---|---|
+| Padrão (Qwen + Gemma) | `recaptura_local.md`: curto, sem exemplos, o texto do treino do Qwen | `recaptura.md`: regras e 15 exemplos |
+| Só Gemma | `recaptura.md` | `recaptura.md` |
+
+Mesmo com o mesmo arquivo, a entrada muda. A 1ª recebe as frases com verbo sem tripla e as triplas do SVO. A 2ª recebe só as frases com verbo ainda sem tripla aprovada, com as triplas aprovadas até ali e as reprovadas, cada uma com o motivo do juiz.
+
+### Como rodar só com o Gemma
+
+Não precisa do Qwen nem de GPU. Em `02-analise-narrativa/configs/params.yaml`:
+
+```yaml
+extracao_llm:
+  recaptura_local: null           # o Gemma faz também a 1ª recaptura
+```
+
+Assim os cortes de chamadas continuam ligados. Para a versão sem cortes, a de maior F1, mude também:
+
+```yaml
+  fila_exige_nome: false
+  verbos_fora_da_fila: []
+  corretor_ignora_motivos: []
+  juiz_na_segunda_recaptura: true
+  conferir_corrigidas: true
+```
+
+**Gasto estimado com a API do Ollama** (Gemma 4 31B):
+
+| Configuração | Consultas à API | Corpus completo (2.617 posts) | Por mil posts | F1 na amostra |
+|---|---:|---:|---:|---:|
+| Só regras (`etapas.extracao_llm: false`) | 0 | US$ 0 | US$ 0 | 56,7 |
+| Qwen + Gemma, sem o juiz no Qwen | 17.700 | US$ 14 | US$ 5,3 | 85,7 |
+| **Qwen + Gemma (padrão)** | 24.400 | US$ 19 | US$ 7,3 | 89,9 |
+| Só Gemma, com cortes | 26.900 | US$ 22 | US$ 8,4 | 90,9 |
+| Só Gemma, sem cortes | 37.300 | US$ 30 | US$ 11,5 | 92,5 |
+
+O padrão custou de fato **US$ 16,38** no corpus completo (US$ 6,3 por mil posts), 14% abaixo da estimativa. O Qwen roda no Ollama desta máquina, sem custo de API. O preço usado está em [Gasto e qualidade](#gasto-e-qualidade); ele pode mudar, e posts mais longos custam mais.
 
 ### Modelo local da recaptura
 
@@ -134,7 +176,7 @@ A persona é sujeito de 55% das triplas da rede. Sem ela, restam 1.875 nós, e 1
 
 ### A página interativa
 
-A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
+A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar num nó mostra o que ele faz, o que sofre e as frases de todos os seus posts. Clicar numa aresta mostra os verbos do par, quantas frases diferentes o sustentam e as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
 
 ### Amostra de 50 posts
 
@@ -158,7 +200,7 @@ A densidade (arestas ÷ arestas possíveis) é calculada no notebook 03, mas nã
 
 </details>
 
-Na rede padrão, `grafo.unificar_persona` reúne a primeira pessoa e os nomes da governadora, e `grafo.excluir_no_temporal` remove nós temporais. A extração bruta mantém os nós e as flags para auditoria.
+Na rede padrão, `grafo.unificar_persona` reúne a primeira pessoa e os nomes da governadora, e `grafo.excluir_no_temporal` remove nós temporais. `grafo.lemas_corrigidos` leva ao infinitivo os verbos que o lematizador errou (`quer` → `querer`), só na rede. A extração bruta mantém os nós e as flags para auditoria.
 
 ## Instalação
 
@@ -188,7 +230,7 @@ Se a pasta do projeto mudar de lugar, rode de novo os dois comandos `ipykernel i
 
    Estão versionadas a extração SVO da amostra, em `02-analise-narrativa/data/output/raquellyra_50_20261126_232259`, e as triplas finais do corpus completo, em `..._all_20261227_012328_llm_20261228_190041`. A saída SVO + LLM da amostra, que é a rodada de referência da avaliação, está no [histórico do repositório](https://github.com/douglasfragoso/network-science-ppgec/tree/ffbf008/02-analise-narrativa/data/output/raquellyra_50_20261126_232259_llm_20261126_233110).
 4. `notebooks/02_extracao_llm.ipynb` — só roda com `etapas.extracao_llm: true` (também há a linha de comando: `python pipeline_llm.py --help`, dentro de `02-analise-narrativa/`). Chama a API do LLM (padrão: Gemma 4 31B com raciocínio na nuvem do Ollama, chave em `OLLAMA_API_KEY`; GPT opcional com `OPENAI_API_KEY`). A primeira recaptura roda no Qwen, nesta máquina ([Modelo local da recaptura](#modelo-local-da-recaptura)). Nos 50 posts, a configuração padrão pede 446 respostas à API, cerca de 9 por post; a rodada de referência fez 665 chamadas, 3 simultâneas, em cerca de 7,4 min. As respostas ficam em cache e rodar de novo continua de onde parou. **O texto dos posts sai da máquina** no juiz, no corretor e na segunda recaptura.
-5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO.
+5. `notebooks/03_rede_narrativa.ipynb` — rede das triplas da extração LLM; com a etapa desligada, a rede usa as do SVO. O nome mostrado na página vem de `grafo.pagina.titulo`. Para publicar, copie o `rede_interativa.html` da pasta de saída para `site/index.html`.
 6. `notebooks/04_avaliacao.ipynb` — mede o SVO e a extração LLM contra o gabarito da amostra da rede. Compara a rodada de referência com a configuração padrão, com o juiz do Qwen ligado e desligado. A parte do LLM lê o cache indicado em `extracao_llm.notebook_avaliacao.cache_inicial`.
 
 Testes: `cd 02-analise-narrativa && ../.venv/Scripts/python -m pytest tests -q`.
@@ -210,13 +252,13 @@ Projeção para o corpus completo da Raquel Lyra (2.617 posts), a partir dos 45 
 | Recall | 90,0 | 90,5 | 88,3 | 86,6 |
 | **F1 auditado** (IC 95%) | **92,5** | 90,9 | **89,9** (86,9–92,6) | 85,7 (81,3–89,6) |
 
-- **Medido no corpus completo** (28/12/2026, configuração padrão): 22.827 consultas pagas, cerca de 4,2 h de Gemma e **US$ 16,38**, calculados pelos tokens de cada resposta. Nenhuma resposta veio vazia.
+- **Medido no corpus completo** (28/12/2026, configuração padrão): 22.827 consultas pagas, cerca de 4,4 h de Gemma e **US$ 16,38**, calculados pelos tokens de cada resposta. Nenhuma resposta veio vazia.
 - **Quem poupa:** a maior parte da economia vem dos cortes (`fila_exige_nome`, `verbos_fora_da_fila`, `corretor_ignora_motivos` e o juiz fora das recapturas). O Qwen tira da nuvem a primeira recaptura, mas o juiz passa a ler as triplas dele.
 - **Quanto se perde:** contra a rodada de referência, o padrão perde 2,3 pontos de F1 (IC 95% 0,2 a 4,7). Desligar o juiz do Qwen custa mais 4,2 (1,6 a 7,2).
 - **Triplas sem veredito:** 5 no padrão e 9 sem o juiz do Qwen, contadas como erro.
 - **92,3 e 92,5:** a rodada de referência tem F1 de 92,3 nos 47 posts e também nestes 45. O 92,5 é a mesma configuração refeita com o código atual, que extrai triplas um pouco diferentes.
 - **De onde vem o custo:** preço do [Gemma 4 31B no Ollama](https://ollama.com/library/gemma4:31b-cloud) em 26/12/2026, US$ 0,14 por milhão de tokens de entrada e US$ 0,40 de saída. É estimativa: os tokens vêm da média das consultas pagas, supõe-se que o raciocínio é cobrado como saída, e o desconto de cache do Ollama não entra. O tempo supõe 3 consultas simultâneas.
-- **Tempo do Qwen:** cerca de meia hora para as 7.800 frases do corpus completo, numa GPU de 4 GB, sem custo de API.
+- **Tempo do Qwen:** cerca de meia hora para as 8.051 frases do corpus completo, numa GPU de 4 GB, sem custo de API.
 
 ## Como o Qwen foi treinado
 
@@ -283,7 +325,20 @@ F1 pelo julgamento auditado (`versoes.csv`; IC 95% por bootstrap por post):
 | SVO com regras | 170 | 118 | 52 | 129 | 69,4 | 47,6 | 56,4 (49,5–62,6) |
 | SVO + LLM | 234 | 222 | 12 | 25 | 94,9 | 89,8 | **92,3** (88,8–94,9) |
 
-As regras somam +28,8 pp e a extração LLM +35,8 pp (IC 95% 29,4–42,8, bootstrap pareado por post). O SVO é medido sem os erros do parser (170 triplas) e o SVO + LLM nas 234 triplas finais.
+**Com o Qwen na primeira recaptura**
+
+A tabela acima é a rodada de referência, só com o Gemma. Esta compara todas as configurações nos mesmos 45 posts (231 relações do gabarito):
+
+| Versão | Extraídas | Certas | Erradas | Perdidas | P | R | F1 (IC 95%) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| SVO com regras | 162 | 112 | 50 | 120 | 69,1 | 48,1 | 56,7 (49,4–63,2) |
+| Só Gemma (referência) | 221 | 209 | 12 | 23 | 94,6 | 90,0 | 92,3 (88,8–95,4) |
+| **Qwen 2B + LoRA + Gemma (padrão)** | 225 | 206 | 19 | 27 | 91,6 | 88,3 | **89,9** (86,9–92,6) |
+| O mesmo, sem o juiz no Qwen | 238 | 202 | 36 | 31 | 84,9 | 86,6 | 85,7 (81,3–89,6) |
+
+São 45 posts porque ficam fora os de `posts_fora_da_medida`, entre eles os usados como exemplo nos prompts. Das 19 erradas do padrão, 5 são triplas ainda sem veredito. A rede do corpus completo usa a configuração padrão.
+
+Na primeira tabela, as regras somam +28,8 pp e a extração LLM +35,8 pp (IC 95% 29,4–42,8, bootstrap pareado por post). O SVO é medido sem os erros do parser (170 triplas) e o SVO + LLM nas 234 triplas finais.
 
 O cálculo está em `avaliacao_auditada.py`, e o notebook 04 mostra essa medida na seção 4. Para outra rodada:
 
@@ -298,6 +353,8 @@ As seções 1 a 3 do notebook 04 usam pareamento automático, mais estrito: uma 
 
 ### Por que relações se perdem
 
+Na rodada de referência (só Gemma):
+
 | SVO (129 perdidas) | n | SVO + LLM (25 perdidas) | n |
 |---|---:|---|---:|
 | Parser não ligou sujeito e/ou objeto ao verbo | 65 | Verbo saiu com outro sujeito ou objeto | 8 |
@@ -308,7 +365,7 @@ As seções 1 a 3 do notebook 04 usam pareamento automático, mais estrito: uma 
 
 ### Qualidade da rede
 
-A rede ideal são as 201 relações do gabarito que passam pelos mesmos filtros da rede. IC 95% por bootstrap por post (2.000 reamostras, como na extração).
+Também na rodada de referência. A rede ideal são as 201 relações do gabarito que passam pelos mesmos filtros da rede. IC 95% por bootstrap por post (2.000 reamostras, como na extração).
 
 | | SVO + regras | SVO + LLM |
 |---|---:|---:|

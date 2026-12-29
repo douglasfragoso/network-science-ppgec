@@ -147,7 +147,7 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
             G[u][v]["_verbos"][d["verbo"]] += 1
         else:
             G.add_edge(u, v, peso=1, _verbos=Counter({d["verbo"]: 1}))
-    for u, v, d in G.edges(data=True):
+    for *_, d in G.edges(data=True):
         d["verbo_principal"] = d["_verbos"].most_common(1)[0][0]
         d["verbos"] = "|".join(f"{k}:{c}" for k, c in d["_verbos"].most_common())
         d["rotulo"] = rotulo_verbos(d["_verbos"])
@@ -188,7 +188,7 @@ def posicoes_da_rede(G, seed: int) -> dict[str, tuple[int, int]]:
 
 
 def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float],
-                          rodada: str = "", seed: int = 42, pagina: Mapping | None = None) -> dict:
+                          seed: int = 42, pagina: Mapping | None = None) -> dict:
     """Dados da página interativa: um nó por nó de `G` (grau ponderado, tendência agente, nº de vezes
     como sujeito e como objeto) e uma aresta por par de `G`, com os verbos contados, o peso, os posts
     de origem e os trechos (`[sentença, post_id, verbos, data]`, uma entrada por sentença distinta, inteira,
@@ -229,7 +229,7 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
                         "trechos": [[" ".join(t.split()), pid, sorted(vs), data[:10]] for (pid, t), (vs, data) in ordem],
                         "triplas": [[verbo, pid, data, indice.get((pid, t), -1), pas, neg]
                                     for verbo, pid, data, t, pas, neg in triplas[(u, v)]]})
-    meta = {"rodada": rodada, "seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
+    meta = {"seed": seed, "nos": G.number_of_nodes(), "pares": G.number_of_edges(),
             "triplas": MG.number_of_edges(),
             "posts": len({str(d["post_id"]) for _, _, d in MG.edges(data=True)})}
     if pagina and len(nos) > pagina["limite_layout_navegador"]:
@@ -242,22 +242,20 @@ def dados_rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[s
 
 def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, float], destino: Path,
                     seed: int = 42, titulo: str | None = None, pagina: Mapping | None = None) -> dict:
-    """Grava a rede como HTML interativo (vis-network): zoom, arrastar nós, busca, filtro por
-    verbo e por período e, ao clicar num nó ou numa aresta, as relações, os verbos, o peso, os posts e as
-    sentenças de origem com a data. `G` = DiGraph agregado (peso);
-    `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca, data). Tamanho do nó pela raiz do grau
-    ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
-    embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
-    rede, cai na fonte do sistema. `pagina` (`grafo.pagina`): numa rede grande, a página recebe as posições prontas
-    e abre só com os nós principais. `titulo` é o texto da aba do navegador
-    e do cabeçalho (padrão: a pasta da rodada).
-    Devolve os dados gravados na página."""
+    """Grava a rede como HTML interativo (vis-network) e devolve os dados gravados.
+
+    `G` = DiGraph agregado (peso); `MG` = MultiDiGraph com uma aresta por tripla (verbo, post_id, sentenca, data).
+    Tamanho do nó pela raiz do grau ponderado e cor pela tendência agente (coolwarm, a escala das figuras). O
+    vis-network vai embutido, e o arquivo abre sem internet; só a fonte Geist vem de fora.
+    `pagina` (`grafo.pagina`): numa rede grande, a página recebe as posições prontas e abre só com os nós principais.
+    `titulo` = texto da aba e do cabeçalho (padrão: nome da pasta).
+    """
     from html import escape
 
     import pyvis
 
     destino = Path(destino)
-    dados = dados_rede_interativa(G, MG, tendencia, grau, rodada=destino.parent.name, seed=seed, pagina=pagina)
+    dados = dados_rede_interativa(G, MG, tendencia, grau, seed=seed, pagina=pagina)
     vis_js = (Path(pyvis.__file__).parent / "lib" / "vis-9.1.2" / "vis-network.min.js").read_text(encoding="utf-8")
     dados_js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = (_TEMPLATE_REDE.read_text(encoding="utf-8")
@@ -406,7 +404,7 @@ def estabilidade_sementes(R: nx.Graph, sementes: list[int], ponderado: bool = Tr
 def reamostrar_posts(df: pd.DataFrame, id_col: str, estrato: str, rng) -> pd.DataFrame:
     """Bootstrap de posts com reposição dentro de cada estrato; ``_post_bootstrap`` identifica cada sorteio."""
     partes = []
-    for valor, grupo in df.groupby(estrato, sort=True, dropna=False):
+    for _, grupo in df.groupby(estrato, sort=True, dropna=False):
         ids = sorted(grupo[id_col].unique())
         sorteio = rng.choice(ids, size=len(ids), replace=True)
         for k, pid in enumerate(sorteio):
