@@ -119,6 +119,7 @@ def montar_rede(df: pd.DataFrame, g_cfg: Mapping, id_col: str,
     rel["no_nao_entidade"] = n - len(df_rede)
     suj, obj = selecionar_colunas_nos(df_rede, unificar_persona=g_cfg.get("unificar_persona", False))
     rel["colunas"] = (suj, obj)
+    _tirar("no_vazio", df_rede[[suj, obj]].fillna("").astype(str).apply(lambda c: c.str.strip()).eq("").any(axis=1))
     n = len(df_rede)
     df_rede = filtrar_autolacos_persona(df_rede, suj, obj, g_cfg.get("excluir_autolacos_persona", True))
     rel["autolacos_persona"] = n - len(df_rede)
@@ -248,7 +249,8 @@ def rede_interativa(G, MG, tendencia: Mapping[str, float], grau: Mapping[str, fl
     ponderado e cor pela tendência agente (coolwarm, a mesma escala das figuras). O vis-network vai
     embutido no arquivo, que abre no navegador sem internet; só a fonte Geist vem de fora e, sem
     rede, cai na fonte do sistema. `pagina` (`grafo.pagina`): numa rede grande, a página recebe as posições prontas
-    e abre só com os nós principais. `titulo` é o texto da aba do navegador (padrão: a pasta da rodada).
+    e abre só com os nós principais. `titulo` é o texto da aba do navegador
+    e do cabeçalho (padrão: a pasta da rodada).
     Devolve os dados gravados na página."""
     from html import escape
 

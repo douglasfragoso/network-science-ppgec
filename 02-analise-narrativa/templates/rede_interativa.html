@@ -104,6 +104,7 @@ h2 { margin: 0 0 12px; font: 500 .76rem var(--mono); letter-spacing: .06em; text
 .regua { position: relative; height: 8px; margin: 4px 0 6px;
   background: linear-gradient(90deg, var(--t0), var(--t1) 25%, var(--t2) 50%, var(--t3) 75%, var(--t4)); }
 .regua-rotulos { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+.aviso-ia p { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
 .codigo { margin: 14px 0 0; padding: 0; list-style: none; font-size: .84rem; color: var(--muted); }
 .codigo li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
 .codigo svg { flex: none; }
@@ -213,6 +214,7 @@ div.vis-tooltip {
   .numeros div { flex: 1; padding: 6px 12px; }
   .numeros dd small { display: block; }
   .titulo { flex: 1 1 0; }
+  .titulo span { white-space: normal; }
   .tema { margin-left: 0; }
   .barra { left: 16px; right: auto; top: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); }
   main { grid-template-columns: 1fr; }
@@ -230,7 +232,7 @@ div.vis-tooltip {
 <header>
   <div class="titulo">
     <h1>Rede narrativa</h1>
-    <span id="rodada"></span>
+    <span>__TITULO__</span>
   </div>
   <dl class="numeros" id="numeros"></dl>
   <button class="tema" id="tema" type="button"></button>
@@ -260,6 +262,10 @@ div.vis-tooltip {
         <li><svg width="22" height="12" aria-hidden="true"><path d="M1 3h20M1 9h20" stroke="currentColor"/><path d="M1 9h20" stroke="currentColor" stroke-width="3"/></svg>Espessura da aresta: nº de triplas do par</li>
         <li><svg width="22" height="12" aria-hidden="true"><path d="M1 6h17" stroke="currentColor"/><path d="M15 2.5l5 3.5-5 3.5z" fill="currentColor"/></svg>Seta: do sujeito para o objeto</li>
       </ul>
+    </section>
+    <section class="aviso-ia" aria-labelledby="h-ia">
+      <h2 id="h-ia">Aviso do uso de IA</h2>
+      <p>Parte da extração das relações foi feita por modelos de linguagem e pode haver erros.</p>
     </section>
     <section aria-labelledby="h-filtros">
       <div class="filtros-cab"><h2 id="h-filtros">Filtros</h2><button type="button" id="limpar" disabled>Limpar</button></div>
@@ -357,7 +363,6 @@ const DADOS = /*__DADOS__*/;
   const verbosTexto = (e) => e.verbos.slice(0, 3).map(([v]) => v).join(" - ") + (e.verbos.length > 3 ? ` +${e.verbos.length - 3}` : "");
 
   // --- cabeçalho
-  $("#rodada").textContent = DADOS.meta.rodada;
   const desenharNumeros = () => $("#numeros").replaceChildren(...[["nós", "nos"], ["pares", "pares"], ["triplas", "triplas"], ["posts", "posts"]].map(([k, c]) => {
     const d = el("div"), dd = el("dd", null, fmt(V.numeros[c]));
     if (V !== COMPLETO) dd.append(el("small", null, " de " + fmt(DADOS.meta[c])));

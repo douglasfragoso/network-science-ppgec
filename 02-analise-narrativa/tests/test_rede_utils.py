@@ -165,10 +165,11 @@ def test_rede_interativa_grava_html_com_verbos_e_posts_de_cada_aresta(tmp_path):
     # o vis-network vai embutido: abre sem internet
     assert "new vis.Network" in html and "vis.DataSet" in html and "/*__" not in html
     assert "cdnjs.cloudflare.com" not in html and "unpkg.com" not in html
-    # titulo da aba: a pasta da rodada, ou o texto pedido (escapado)
+    # titulo da aba e do cabecalho: a pasta da rodada, ou o texto pedido (escapado)
     assert f"<title>Rede narrativa · {tmp_path.name}</title>" in html
     ru.rede_interativa(G, MG, tend, grau, destino, titulo="SVO & LLM")
-    assert "<title>Rede narrativa · SVO &amp; LLM</title>" in destino.read_text(encoding="utf-8")
+    html = destino.read_text(encoding="utf-8")
+    assert "<title>Rede narrativa · SVO &amp; LLM</title>" in html and "<span>SVO &amp; LLM</span>" in html
 
 
 def test_dados_rede_interativa_traz_cada_tripla_com_data_e_trechos_em_ordem_cronologica():
@@ -284,6 +285,17 @@ def test_montar_rede_preenche_relatorio_das_contagens():
     ru.montar_rede(_triplas_de_mao(), CFG_REDE, "post_id", relatorio=relatorio)
     assert relatorio["no_generico"] == 1
     assert relatorio["triplas_entrada"] == 4
+
+
+@pytest.mark.parametrize("vazio", ["", "  ", None, float("nan")])
+@pytest.mark.parametrize("ponta", ["sujeito_no", "objeto_no"])
+def test_montar_rede_ignora_tripla_sem_sujeito_ou_sem_objeto(ponta, vazio):
+    df = _triplas_de_mao().astype(object)
+    df.loc[2, [ponta, ponta.replace("_no", "_rede")]] = vazio
+    relatorio = {}
+    MG, G, df_rede = ru.montar_rede(df, CFG_REDE, "post_id", relatorio=relatorio)
+    assert set(G) == set(MG) == {"persona:raquellyra", "escola"}
+    assert (len(df_rede), relatorio["no_vazio"]) == (2, 1)
 
 
 def test_grafo_nao_dirigido_soma_os_dois_sentidos():
