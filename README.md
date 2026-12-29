@@ -107,7 +107,7 @@ O modelo usa o próprio prompt, `configs/prompts/recaptura_local.md`, que é o t
 
 ## Rede (SVO + LLM)
 
-**Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, cópia do `rede_interativa.html` da rodada de referência).
+**Rede interativa:** <https://douglasfragoso.github.io/network-science-ppgec/> (publicada pelo workflow `.github/workflows/pages.yml` a partir de `site/index.html`, `rede_interativa.html` da rodada com o corpus completo de Raquel Lyra: 2.617 posts de 2023 a 2025, 2.492 nós e 11.606 triplas). Não há gabarito para o corpus completo: o F1 deste README vale só para a amostra.
 
 A página filtra a rede por um ou mais verbos e por período (mês inicial e final), e os dois se combinam. Com filtro, peso, grau, tendência agente, lista de nós e contadores são recalculados só com as triplas que restam; os nós não mudam de lugar, e tamanho e espessura passam à escala das triplas filtradas. Clicar numa aresta mostra as sentenças de origem em ordem cronológica, com a data do post. Acima de 500 nós (`grafo.pagina`), as posições já vêm calculadas e a página abre com os 150 nós de maior grau; o seletor **Mostrar** traz mais, e a busca e os filtros valem para a rede inteira. Com as triplas por regras dos 2.617 posts (2.156 nós), ela abre em 1,4 s; com o navegador calculando as posições, levava 17 s. O link guarda a seleção e os filtros: `#no=pernambuco&verbo=transformar&de=2024-01&ate=2024-12`.
 
